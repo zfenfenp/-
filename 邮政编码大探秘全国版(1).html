@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>邮政编码大探秘 · 全国版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='14' width='52' height='36' rx='6' fill='%231F4E8C'/%3E%3Cpath d='M6 20 L32 38 L58 20' fill='none' stroke='%23F7F2E7' stroke-width='4'/%3E%3Ccircle cx='32' cy='50' r='4' fill='%23E8833A'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<script>
+/* Leaflet 加载器：jsDelivr 主源，失败自动切换 cdnjs 备用镜像 */
+(function(){
+  function loadJS(srcs){
+    var i = 0;
+    (function next(){
+      if(i >= srcs.length){ return; }
+      var s = document.createElement('script');
+      s.src = srcs[i];
+      s.onload = function(){ window.__L_READY__ = true; };
+      s.onerror = function(){ i++; next(); };
+      document.head.appendChild(s);
+    })();
+  }
+  function loadCSS(srcs){
+    var i = 0;
+    (function next(){
+      if(i >= srcs.length){ return; }
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = srcs[i];
+      l.onerror = function(){ i++; next(); };
+      document.head.appendChild(l);
+    })();
+  }
+  loadCSS([
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'
+  ]);
+  loadJS([
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'
+  ]);
+})();
+</script>
+<style>
+  :root{
+    --paper:#F7F2E7;
+    --paper-deep:#EFE7D4;
+    --ink:#2B3A4A;
+    --blue:#1F4E8C;
+    --blue-soft:#E3EDF7;
+    --blue-mid:#3A6FB5;
+    --green:#2F7D5B;
+    --green-soft:#E4F0E9;
+    --orange:#E8833A;
+    --orange-soft:#FCEBDD;
+    --stamp:#B33A2C;
+    --stamp-soft:#F8E3DE;
+    --line:#D9CDB4;
+    --shadow:0 6px 18px rgba(43,58,74,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    overflow:hidden;
+  }
+  .app{
+    display:flex;flex-direction:column;height:100vh;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(232,131,58,.10), transparent 26%),
+      radial-gradient(circle at 6% 88%, rgba(47,125,91,.08), transparent 30%),
+      var(--paper);
+  }
+
+  /* ===== 顶部标题 ===== */
+  .masthead{
+    display:flex;align-items:center;gap:18px;
+    padding:12px 26px 10px;
+    border-bottom:3px dashed var(--line);
+    flex:none;
+  }
+  .stamp-badge{
+    width:54px;height:54px;flex:none;
+    background:var(--stamp-soft);
+    border:3px dashed var(--stamp);
+    border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    transform:rotate(-6deg);
+  }
+  .stamp-badge svg{width:36px;height:36px;}
+  .masthead h1{
+    font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;
+    font-size:clamp(24px,2.9vw,40px);
+    letter-spacing:2px;
+    color:var(--blue);
+    line-height:1.1;
+  }
+  .masthead .sub{
+    font-size:clamp(13px,1.2vw,18px);
+    color:var(--green);
+    font-weight:700;
+    margin-top:2px;
+  }
+  .masthead .sub b{color:var(--stamp);}
+
+  /* ===== 主体两栏 ===== */
+  .stage{
+    flex:1;min-height:0;
+    display:grid;
+    grid-template-columns:minmax(330px,31%) 1fr;
+    gap:16px;
+    padding:14px 22px 16px;
+  }
+
+  /* ---- 左栏 ---- */
+  .panel{
+    min-height:0;
+    display:flex;flex-direction:column;gap:12px;
+    overflow-y:auto;
+    padding-right:4px;
+  }
+  .panel::-webkit-scrollbar{width:8px;}
+  .panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+  .card{
+    background:#FFFDF7;
+    border:2px solid var(--line);
+    border-radius:16px;
+    padding:11px 14px;
+    box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-size:clamp(14px,1.3vw,18px);
+    color:var(--blue);
+    display:flex;align-items:center;gap:8px;
+    margin-bottom:8px;
+  }
+  .card h2 svg{width:22px;height:22px;flex:none;}
+
+  .digits{
+    display:flex;gap:8px;justify-content:center;
+    margin:6px 0 10px;
+  }
+  .digit-box{
+    width:clamp(36px,4.2vw,54px);
+    height:clamp(44px,5.4vw,64px);
+    border:3px solid var(--blue-mid);
+    border-radius:12px;
+    background:#fff;
+    font-size:clamp(24px,3vw,40px);
+    font-weight:900;
+    font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;
+    color:var(--blue);
+    text-align:center;
+    transition:transform .15s,background .2s,color .2s,border-color .2s;
+  }
+  .digit-box:focus{
+    outline:none;
+    border-color:var(--orange);
+    background:var(--orange-soft);
+    transform:translateY(-3px);
+  }
+  .digit-box.lit{
+    background:var(--blue);
+    border-color:var(--blue);
+    color:#fff;
+    transform:translateY(-3px) scale(1.04);
+  }
+  .digit-box.lit.stamp{
+    background:var(--stamp);
+    border-color:var(--stamp);
+  }
+
+  .btn-row{
+    display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+  }
+  .btn{
+    border:none;cursor:pointer;
+    font-family:"Noto Sans SC",sans-serif;
+    font-weight:700;
+    font-size:clamp(13px,1.15vw,17px);
+    padding:8px 13px;
+    border-radius:999px;
+    background:var(--blue-soft);
+    color:var(--blue);
+    border:2px solid var(--blue-mid);
+    transition:transform .12s,background .15s,box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(31,78,140,.22);}
+  .btn:active{transform:translateY(0);}
+  .btn.go{
+    background:var(--orange);
+    border-color:var(--orange);
+    color:#fff;
+    font-size:clamp(14px,1.3vw,19px);
+    padding:9px 20px;
+  }
+  .btn.go:disabled{
+    background:#D9CDB4;border-color:#C4B492;color:#8a7f66;
+    cursor:not-allowed;transform:none;box-shadow:none;
+  }
+  .btn:disabled:not(.go){
+    background:#EFE9DA;border-color:#D9CDB4;color:#a99e86;
+    cursor:not-allowed;transform:none;box-shadow:none;
+  }
+  .btn.small{padding:6px 11px;font-size:clamp(12px,1.05vw,15px);}
+  .btn.hint{border-style:dashed;}
+
+  /* 示例邮编 chips */
+  .chips{
+    display:flex;flex-wrap:wrap;gap:8px;
+    margin-top:2px;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:2px solid var(--green);
+    background:var(--green-soft);
+    color:var(--green);
+    border-radius:999px;
+    padding:5px 12px;
+    cursor:pointer;
+    font-weight:700;
+    font-size:clamp(12px,1.05vw,15px);
+    transition:transform .12s,box-shadow .15s;
+  }
+  .chip:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(47,125,91,.25);}
+  .chip b{font-family:"ZCOOL KuaiLe",sans-serif;letter-spacing:1px;font-size:1.05em;}
+  .chip .where{opacity:.85;font-weight:500;}
+
+  /* 分段卡片 */
+  .seg-list{display:flex;flex-direction:column;gap:7px;}
+  .seg{
+    display:flex;align-items:center;gap:11px;
+    border:2px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    padding:6px 11px;
+    opacity:.55;
+    filter:grayscale(.6);
+    transition:opacity .3s,border-color .3s,transform .3s,box-shadow .3s;
+  }
+  .seg.on{
+    opacity:1;filter:none;
+    border-color:var(--blue);
+    transform:translateX(4px);
+    box-shadow:0 4px 12px rgba(31,78,140,.16);
+    background:var(--blue-soft);
+  }
+  .seg.on.stamp-on{border-color:var(--stamp);background:var(--stamp-soft);}
+  .seg .num{
+    font-family:"ZCOOL KuaiLe",sans-serif;
+    font-size:clamp(20px,2.2vw,30px);
+    color:var(--blue);
+    min-width:52px;text-align:center;
+    letter-spacing:1px;
+  }
+  .seg.on.stamp-on .num{color:var(--stamp);}
+  .seg .info{flex:1;min-width:0;}
+  .seg .info .t{
+    font-weight:900;font-size:clamp(14px,1.25vw,18px);
+    color:var(--ink);
+  }
+  .seg .info .d{
+    font-size:clamp(11px,1vw,14px);
+    color:var(--ink);opacity:.72;
+  }
+  .seg .step{
+    font-family:"ZCOOL KuaiLe",sans-serif;
+    font-size:clamp(11px,.95vw,14px);
+    background:var(--paper-deep);
+    color:var(--ink);
+    border-radius:999px;
+    padding:3px 9px;
+    flex:none;
+    opacity:.85;
+  }
+
+  .tip{
+    display:flex;gap:10px;align-items:flex-start;
+    background:var(--green-soft);
+    border:2px solid var(--green);
+    border-radius:12px;
+    padding:9px 12px;
+    font-size:clamp(13px,1.1vw,16px);
+    line-height:1.5;
+  }
+  .tip svg{width:24px;height:24px;flex:none;margin-top:2px;}
+  .tip b{color:var(--green);}
+
+  /* ---- 右栏 ---- */
+  .map-col{
+    min-height:0;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .map-card{
+    position:relative;
+    flex:1;min-height:0;
+    border:3px solid var(--line);
+    border-radius:16px;
+    overflow:hidden;
+    background:#DCE6EF;
+    box-shadow:var(--shadow);
+  }
+  #map{position:absolute;inset:0;}
+  #map .leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75);}
+  .status-bar{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    z-index:500;
+    background:#fff;
+    border:2px solid var(--blue);
+    border-radius:999px;
+    padding:9px 22px;
+    font-size:clamp(14px,1.4vw,21px);
+    font-weight:900;
+    color:var(--blue);
+    box-shadow:0 6px 18px rgba(31,78,140,.25);
+    white-space:nowrap;
+    max-width:92%;
+    overflow:hidden;text-overflow:ellipsis;
+    display:flex;align-items:center;gap:10px;
+  }
+  .status-bar .dot{
+    width:12px;height:12px;border-radius:50%;
+    background:var(--orange);
+    flex:none;
+    animation:pulse 1s ease-in-out infinite;
+  }
+  .status-bar.done{border-color:var(--stamp);color:var(--stamp);}
+  .status-bar.done .dot{background:var(--green);animation:none;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.75);}}
+
+  .map-fail{
+    position:absolute;inset:0;z-index:600;
+    display:none;align-items:center;justify-content:center;
+    background:rgba(247,242,231,.95);
+    text-align:center;padding:30px;
+    font-size:clamp(15px,1.4vw,20px);font-weight:700;color:var(--ink);
+    line-height:1.7;
+  }
+  .map-fail.show{display:flex;}
+  .map-fail b{color:var(--stamp);}
+
+  .compare{
+    flex:none;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  }
+  .cmp{
+    background:#FFFDF7;
+    border:2px solid var(--line);
+    border-radius:14px;
+    padding:10px 14px;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .cmp .label{
+    font-size:clamp(12px,1.05vw,15px);
+    font-weight:900;
+    color:var(--ink);
+    display:flex;align-items:center;gap:6px;
+  }
+  .cmp .bar{height:16px;background:var(--paper-deep);border-radius:8px;overflow:hidden;}
+  .cmp .bar i{
+    display:block;height:100%;
+    border-radius:8px;
+    background:var(--blue-mid);
+    transition:width .8s cubic-bezier(.22,1,.36,1);
+  }
+  .cmp:nth-child(2) .bar i{background:var(--green);}
+  .cmp:nth-child(3) .bar i{background:var(--stamp);}
+  .cmp .cap{font-size:clamp(11px,1vw,14px);color:var(--ink);opacity:.78;}
+  .cmp.hot{border-color:var(--orange);background:var(--orange-soft);}
+
+  .dz-marker{background:none;border:none;}
+  .dz-marker .pin-wrap{position:relative;width:42px;height:50px;filter:drop-shadow(0 4px 6px rgba(43,58,74,.35));}
+  .dz-marker .pin-wrap svg{width:42px;height:50px;}
+  .dz-marker .pin-label{
+    position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+    background:var(--stamp);color:#fff;
+    font-size:12px;font-weight:900;
+    padding:2px 8px;border-radius:6px;
+    white-space:nowrap;
+    font-family:"Noto Sans SC",sans-serif;
+  }
+  .dz-pop{font-family:"Noto Sans SC",sans-serif;font-size:15px;font-weight:700;color:var(--ink);}
+  .dz-pop b{color:var(--stamp);}
+
+  .rect-tip{
+    background:#fff;border:2px solid var(--blue);
+    color:var(--blue);font-weight:900;font-size:13px;
+    border-radius:8px;padding:2px 10px;
+    box-shadow:0 2px 8px rgba(31,78,140,.2);
+  }
+
+  :focus-visible{outline:3px solid var(--orange);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+  @media (max-width:900px){
+    body{overflow:auto;}
+    .app{height:auto;min-height:100vh;}
+    .masthead{flex-wrap:wrap;}
+    .stage{grid-template-columns:1fr;overflow:visible;}
+    .panel{overflow:visible;}
+    .map-card{min-height:420px;}
+    .btn{min-height:44px;font-size:16px;}
+    .digit-box{font-size:30px;}
+    .seg .info .d{font-size:14px;}
+    .seg .step{font-size:13px;}
+    .seg .num{min-width:48px;}
+    .tip{font-size:15px;}
+    .cmp .label{font-size:14px;}
+    .cmp .cap{font-size:13px;}
+    .cmp .bar{height:20px;}
+    .chip{font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 顶部标题 ===== -->
+  <header class="masthead">
+    <div class="stamp-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#B33A2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="13" rx="2"/>
+        <path d="M3 7.5 L12 13.5 L21 7.5"/>
+        <circle cx="17.5" cy="15.5" r="1.6" fill="#B33A2C" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <h1>数字编码 · 邮政编码大探秘</h1>
+      <p class="sub">写下一个 <b>6 位邮编</b>，看它能带我们找到哪里</p>
+    </div>
+  </header>
+
+  <!-- ===== 主体 ===== -->
+  <main class="stage">
+
+    <!-- 左栏 -->
+    <aside class="panel">
+
+      <section class="card" aria-label="输入邮编">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="M3 8 L12 13.5 L21 8"/>
+          </svg>
+          我来写邮编
+        </h2>
+        <div class="digits" id="digits" role="group" aria-label="邮政编码六位数字"></div>
+        <div class="btn-row">
+          <button class="btn go" id="btnGo" disabled>出发！去找它</button>
+          <button class="btn small" id="btnReplay" disabled>再看一遍</button>
+        </div>
+        <div class="btn-row" style="margin-top:7px;" id="prefixRow"></div>
+      </section>
+
+      <section class="card" aria-label="示例邮编">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2F7D5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8 V16 M8 12 H16"/>
+          </svg>
+          试试这些邮编
+          <button class="btn small" id="btnShuffle" style="margin-left:auto;">换一批</button>
+        </h2>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card" aria-label="邮编的秘密">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20 L16.5 16.5"/>
+            <path d="M8.5 11 L11 13.5 L14.5 9"/>
+          </svg>
+          邮编的秘密：一位一位拆开看
+        </h2>
+        <div class="seg-list" id="segList"></div>
+      </section>
+
+      <section class="tip" aria-label="小贴士">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2F7D5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 L20 7.5 V12.5 C20 17 16.5 20.5 12 21.5 C7.5 20.5 4 17 4 12.5 V7.5 Z"/>
+          <path d="M8.5 9.5 H15.5 V15 H8.5 Z"/>
+        </svg>
+        <div>
+          <b>6 位数字，就像一把“精确定位钥匙”！</b> 数字写得越多，范围就越小，快递员叔叔越快找到你。全国 30 多万个投递点，全靠邮编帮忙找到位置。
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- 右栏 -->
+    <section class="map-col">
+      <div class="map-card">
+        <div id="map" aria-label="定位地图"></div>
+        <div class="status-bar" id="statusBar" role="status">
+          <span class="dot"></span>
+          <span id="statusText">准备好了！写一个 6 位邮编，点“出发”</span>
+        </div>
+        <div class="map-fail" id="mapFail">
+          <div>地图加载失败，请检查教室网络后刷新页面。<br>（下方的邮编拆解仍然可以使用）</div>
+        </div>
+      </div>
+
+      <div class="compare" aria-label="邮编位数对比">
+        <div class="cmp" id="cmp2">
+          <div class="label" id="cmp2Label">前2位 · 找到省</div>
+          <div class="bar"><i style="width:100%"></i></div>
+          <div class="cap" id="cmp2Cap">范围最大，只能找到省</div>
+        </div>
+        <div class="cmp" id="cmp4">
+          <div class="label" id="cmp4Label">前4位 · 找到区县</div>
+          <div class="bar"><i style="width:42%"></i></div>
+          <div class="cap" id="cmp4Cap">范围变小，找到区县</div>
+        </div>
+        <div class="cmp" id="cmp6">
+          <div class="label" id="cmp6Label">6位 · 找到投递局</div>
+          <div class="bar"><i style="width:12%"></i></div>
+          <div class="cap" id="cmp6Cap">范围最小，找到投递局！</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ===== 数据区（由构建脚本填充） ===== */
+window.__POSTAL_DATA__ = {"provinces":[{"name":"北京","p2":["10"],"rect":[[39.4,115.4],[41.1,117.5]],"cx":39.91092,"cy":116.41338},{"name":"天津","p2":["30"],"rect":[[38.5,116.7],[40.3,118.1]],"cx":39.09367,"cy":117.20952},{"name":"河北","p2":["05","06","07"],"rect":[[36.0,113.4],[42.6,119.9]],"cx":37.74519,"cy":115.67541},{"name":"山西","p2":["03","04"],"rect":[[34.6,110.2],[40.7,114.6]],"cx":37.5245,"cy":111.15045},{"name":"内蒙古","p2":["01","02"],"rect":[[37.4,97.2],[53.4,126.1]],"cx":38.85828,"cy":105.73538},{"name":"辽宁","p2":["11","12"],"rect":[[38.7,118.9],[43.5,125.3]],"cx":40.71736,"cy":120.8434},{"name":"吉林","p2":["13"],"rect":[[40.9,121.6],[46.3,131.3]],"cx":42.91574,"cy":129.47738},{"name":"黑龙江","p2":["15","16"],"rect":[[43.4,121.7],[53.6,135.1]],"cx":50.42003,"cy":124.15293},{"name":"上海","p2":["20"],"rect":[[30.7,120.8],[31.9,122.0]],"cx":31.23593,"cy":121.48054},{"name":"江苏","p2":["21","22"],"rect":[[30.8,116.4],[35.1,121.9]],"cx":33.96775,"cy":118.28157},{"name":"浙江","p2":["31","32"],"rect":[[27.2,118.0],[31.2,122.5]],"cx":28.47328,"cy":119.92957},{"name":"安徽","p2":["23","24"],"rect":[[29.4,114.9],[34.6,119.7]],"cx":30.9466,"cy":118.76553},{"name":"福建","p2":["35","36"],"rect":[[23.5,115.8],[28.3,120.7]],"cx":26.67224,"cy":119.55451},{"name":"江西","p2":["33","34"],"rect":[[24.4,113.6],[30.1,118.5]],"cx":28.46063,"cy":117.94946},{"name":"山东","p2":["25","26","27"],"rect":[[34.4,114.8],[38.4,122.7]],"cx":35.23941,"cy":115.48755},{"name":"河南","p2":["45","46","47"],"rect":[[31.4,110.4],[36.4,116.7]],"cx":34.77171,"cy":113.75938},{"name":"湖北","p2":["43","44"],"rect":[[29.0,108.3],[33.3,116.1]],"cx":30.5516,"cy":114.34844},{"name":"湖南","p2":["41","42"],"rect":[[24.6,108.5],[30.1,114.3]],"cx":28.31737,"cy":109.74558},{"name":"广东","p2":["51","52"],"rect":[[20.15,109.75],[25.52,117.33]],"cx":22.92091,"cy":112.05151},{"name":"广西","p2":["53","54"],"rect":[[20.9,104.5],[26.4,112.0]],"cx":22.38312,"cy":107.37152},{"name":"海南","p2":["57"],"rect":[[18.2,108.6],[20.2,111.1]],"cx":20.0258,"cy":110.35554},{"name":"四川","p2":["61","62","63","64"],"rect":[[26.0,97.3],[34.3,108.5]],"cx":27.88775,"cy":102.2735},{"name":"贵州","p2":["55","56"],"rect":[[24.6,103.6],[29.2,109.6]],"cx":26.26062,"cy":107.5284},{"name":"云南","p2":["65","66","67"],"rect":[[21.1,97.5],[29.2,106.2]],"cx":27.82518,"cy":99.70953},{"name":"西藏","p2":["85"],"rect":[[26.8,78.4],[36.5,99.1]],"cx":32.50687,"cy":80.11278},{"name":"陕西","p2":["71","72"],"rect":[[31.7,105.3],[39.6,111.2]],"cx":33.87863,"cy":109.92442},{"name":"甘肃","p2":["73","74"],"rect":[[32.6,92.3],[42.8,108.7]],"cx":34.98914,"cy":102.91758},{"name":"青海","p2":["81"],"rect":[[31.4,89.4],[39.2,103.0]],"cx":37.38275,"cy":97.3763},{"name":"宁夏","p2":["75"],"rect":[[35.2,104.3],[39.4,107.7]],"cx":37.5057,"cy":105.20357},{"name":"新疆","p2":["83","84"],"rect":[[34.3,73.5],[49.2,96.4]],"cx":47.85073,"cy":88.14793},{"name":"重庆","p2":["40"],"rect":[[28.2,105.2],[32.2,110.2]],"cx":29.569,"cy":106.55843},{"name":"香港特别行政区","p2":["99"],"rect":[[22.1,113.8],[22.6,114.4]],"cx":22.32,"cy":114.17},{"name":"澳门特别行政区","p2":["99"],"rect":[[22.1,113.5],[22.2,113.6]],"cx":22.2,"cy":113.55}],"areas":[{"p":"天津","a":"天津","z":"300000","lat":39.09367,"lng":117.20952},{"p":"天津","a":"蓟县","z":"301900","lat":39.09367,"lng":117.20952},{"p":"天津","a":"宝坻","z":"301800","lat":39.72319,"lng":117.3166},{"p":"天津","a":"武清","z":"301700","lat":39.38987,"lng":117.0506},{"p":"天津","a":"静海","z":"301600","lat":38.95337,"lng":116.98047},{"p":"天津","a":"宁河","z":"301500","lat":39.33696,"lng":117.83239},{"p":"重庆","a":"万县","z":"404000","lat":29.569,"lng":106.55843},{"p":"重庆","a":"永川","z":"402000","lat":29.569,"lng":106.55843},{"p":"重庆","a":"北碚","z":"400700","lat":29.81116,"lng":106.40228},{"p":"重庆","a":"巴县","z":"401320","lat":29.569,"lng":106.55843},{"p":"重庆","a":"江北","z":"401120","lat":29.61283,"lng":106.58042},{"p":"重庆","a":"重庆","z":"400000","lat":29.569,"lng":106.55843},{"p":"重庆","a":"涪陵","z":"408000","lat":29.70928,"lng":107.39642},{"p":"重庆","a":"石柱","z":"409100","lat":29.569,"lng":106.55843},{"p":"重庆","a":"丰都","z":"408200","lat":29.86941,"lng":107.73748},{"p":"重庆","a":"南川","z":"408400","lat":29.16348,"lng":107.10559},{"p":"重庆","a":"城口","z":"405900","lat":31.95339,"lng":108.67161},{"p":"重庆","a":"巫溪","z":"405800","lat":31.40488,"lng":109.5764},{"p":"重庆","a":"奉节","z":"404600","lat":31.0246,"lng":109.47047},{"p":"重庆","a":"云阳","z":"404500","lat":30.93661,"lng":108.70345},{"p":"重庆","a":"忠县","z":"404300","lat":30.30527,"lng":108.04454},{"p":"重庆","a":"梁平","z":"405200","lat":30.66055,"lng":107.7761},{"p":"重庆","a":"开县","z":"405400","lat":29.569,"lng":106.55843},{"p":"重庆","a":"大足","z":"402360","lat":29.22293,"lng":106.29811},{"p":"重庆","a":"荣昌","z":"402460","lat":29.41131,"lng":105.60142},{"p":"重庆","a":"壁山","z":"402760","lat":29.569,"lng":106.55843},{"p":"重庆","a":"铜梁","z":"402560","lat":29.85598,"lng":106.08307},{"p":"重庆","a":"潼南","z":"402660","lat":30.19731,"lng":105.8474},{"p":"重庆","a":"合川","z":"401520","lat":29.97818,"lng":106.28254},{"p":"重庆","a":"江津","z":"402260","lat":29.29588,"lng":106.2656},{"p":"重庆","a":"双桥","z":"400900","lat":29.569,"lng":106.55843},{"p":"重庆","a":"南桐","z":"400800","lat":29.569,"lng":106.55843},{"p":"重庆","a":"长寿","z":"401220","lat":29.86352,"lng":107.08753},{"p":"重庆","a":"綦江","z":"401420","lat":29.22686,"lng":106.37179},{"p":"重庆","a":"黔江","z":"409700","lat":29.53881,"lng":108.77759},{"p":"重庆","a":"武隆","z":"408500","lat":29.33089,"lng":107.76617},{"p":"重庆","a":"垫江","z":"408300","lat":30.33329,"lng":107.33957},{"p":"重庆","a":"巫山","z":"404700","lat":31.08052,"lng":109.88555},{"p":"河北","a":"石家庄","z":"050000","lat":38.0521,"lng":114.46902},{"p":"河北","a":"获鹿","z":"050200","lat":38.091749457589636,"lng":114.3205975776443},{"p":"河北","a":"正定","z":"050800","lat":38.15171,"lng":114.57748},{"p":"河北","a":"栾城","z":"051400","lat":37.90582,"lng":114.65458},{"p":"河北","a":"井陉","z":"050300","lat":38.03839,"lng":114.15146},{"p":"河北","a":"元氏","z":"051100","lat":37.77234,"lng":114.53257},{"p":"河北","a":"新乐","z":"050700","lat":38.34929,"lng":114.69053},{"p":"河北","a":"无极","z":"052400","lat":38.18544,"lng":114.98244},{"p":"河北","a":"深泽","z":"052500","lat":38.19045,"lng":115.2074},{"p":"河北","a":"辛集","z":"052300","lat":37.94931,"lng":115.22445},{"p":"河北","a":"晋州","z":"052200","lat":38.03949,"lng":115.05053},{"p":"河北","a":"赵县","z":"051500","lat":37.76186,"lng":114.7826},{"p":"河北","a":"赞皇","z":"051200","lat":37.67167,"lng":114.39246},{"p":"河北","a":"高邑","z":"051300","lat":37.62188,"lng":114.61841},{"p":"河北","a":"平山","z":"050400","lat":38.27195,"lng":113.98544},{"p":"河北","a":"灵寿","z":"050500","lat":38.31463,"lng":114.38948},{"p":"河北","a":"行唐","z":"050600","lat":38.44424,"lng":114.55961},{"p":"河北","a":"保定","z":"071000","lat":38.87999,"lng":115.47146},{"p":"河北","a":"潢城","z":"072100","lat":38.31022,"lng":115.33341},{"p":"河北","a":"清苑","z":"071100","lat":38.771,"lng":115.49661},{"p":"河北","a":"涞水","z":"074100","lat":39.40033,"lng":115.72054},{"p":"河北","a":"易县","z":"074200","lat":39.35505,"lng":115.50361},{"p":"北京","a":"涞源","z":"102900","lat":39.91092,"lng":116.41338},{"p":"河北","a":"唐县","z":"072300","lat":38.75402,"lng":114.98945},{"p":"河北","a":"定兴","z":"072600","lat":39.26942,"lng":115.81441},{"p":"河北","a":"涿州","z":"072700","lat":39.49107,"lng":115.98162},{"p":"河北","a":"高碑店","z":"074000","lat":39.33234,"lng":115.88057},{"p":"河北","a":"博野","z":"071300","lat":38.46341,"lng":115.47047},{"p":"河北","a":"安国","z":"071200","lat":38.42483,"lng":115.33341},{"p":"河北","a":"定州","z":"073000","lat":38.5222,"lng":114.9965},{"p":"河北","a":"曲阳","z":"073100","lat":38.62838,"lng":114.75145},{"p":"河北","a":"阜平","z":"073200","lat":38.85535,"lng":114.20156},{"p":"河北","a":"高阳","z":"071500","lat":38.70626,"lng":115.78545},{"p":"河北","a":"徐水","z":"072500","lat":39.02471,"lng":115.66248},{"p":"河北","a":"容城","z":"071700","lat":39.04856,"lng":115.86863},{"p":"河北","a":"雄县","z":"071800","lat":39.00018,"lng":116.1146},{"p":"河北","a":"安新","z":"071600","lat":38.94173,"lng":115.94243},{"p":"河北","a":"望都","z":"072400","lat":38.70016,"lng":115.16159},{"p":"河北","a":"蠡县","z":"071400","lat":38.4942,"lng":115.59045},{"p":"河北","a":"顺平","z":"072200","lat":38.84326,"lng":115.1416},{"p":"河北","a":"张家口","z":"075000","lat":40.77324,"lng":114.89257},{"p":"河北","a":"宣化","z":"075100","lat":40.61459,"lng":115.10544},{"p":"河北","a":"怀安","z":"076100","lat":40.68037,"lng":114.39247},{"p":"河北","a":"万全","z":"076200","lat":40.77315,"lng":114.74743},{"p":"河北","a":"张北","z":"076400","lat":41.16494,"lng":114.72638},{"p":"河北","a":"崇礼","z":"076300","lat":40.98048,"lng":115.28955},{"p":"河北","a":"沽源","z":"076500","lat":41.67602,"lng":115.69541},{"p":"河北","a":"尚义","z":"076700","lat":41.08222,"lng":113.97581},{"p":"河北","a":"康保","z":"076600","lat":41.85864,"lng":114.60636},{"p":"河北","a":"赤城","z":"075500","lat":40.91876,"lng":115.83851},{"p":"河北","a":"怀来","z":"075400","lat":40.42029,"lng":115.52455},{"p":"河北","a":"涿鹿","z":"075600","lat":40.38583,"lng":115.21138},{"p":"河北","a":"蔚县","z":"075700","lat":39.84709,"lng":114.5954},{"p":"河北","a":"阳原","z":"075800","lat":40.10959,"lng":114.15752},{"p":"河北","a":"承德","z":"067000","lat":40.77437,"lng":118.18046},{"p":"河北","a":"承德县","z":"067400","lat":40.77437,"lng":118.18046},{"p":"河北","a":"兴隆","z":"067300","lat":40.42345,"lng":117.50743},{"p":"河北","a":"隆化","z":"068100","lat":41.3199,"lng":117.74545},{"p":"河北","a":"围场","z":"068400","lat":38.31022,"lng":115.33341},{"p":"河北","a":"平泉","z":"067500","lat":41.02376,"lng":118.70743},{"p":"河北","a":"宽城","z":"067600","lat":38.31022,"lng":115.33341},{"p":"河北","a":"丰宁","z":"068300","lat":38.31022,"lng":115.33341},{"p":"河北","a":"滦平","z":"068200","lat":40.94756,"lng":117.3395},{"p":"河北","a":"唐山","z":"063000","lat":39.63658,"lng":118.18646},{"p":"河北","a":"玉田","z":"064100","lat":39.90659,"lng":117.74543},{"p":"河北","a":"滦县","z":"063700","lat":38.31022,"lng":115.33341},{"p":"河北","a":"遵化","z":"064200","lat":40.19553,"lng":117.97238},{"p":"河北","a":"滦南","z":"063500","lat":39.51004,"lng":118.68041},{"p":"河北","a":"唐海","z":"063200","lat":38.31022,"lng":115.33341},{"p":"河北","a":"丰南","z":"063300","lat":39.58154,"lng":118.09037},{"p":"河北","a":"乐亭","z":"063600","lat":39.43193,"lng":118.91938},{"p":"河北","a":"丰润","z":"064000","lat":39.83835,"lng":118.16854},{"p":"河北","a":"迁安","z":"064400","lat":40.00418,"lng":118.70646},{"p":"河北","a":"迁西","z":"064300","lat":40.14784,"lng":118.32038},{"p":"北京","a":"廊坊","z":"102800","lat":39.91092,"lng":116.41338},{"p":"河北","a":"霸州","z":"065700","lat":39.13092,"lng":116.3984},{"p":"天津","a":"永清","z":"302650","lat":39.09367,"lng":117.20952},{"p":"天津","a":"大城","z":"302950","lat":39.09367,"lng":117.20952},{"p":"天津","a":"文安","z":"302850","lat":39.09367,"lng":117.20952},{"p":"北京","a":"固安","z":"102700","lat":39.91092,"lng":116.41338},{"p":"天津","a":"香河","z":"302550","lat":39.09367,"lng":117.20952},{"p":"北京","a":"大厂","z":"101700","lat":39.91092,"lng":116.41338},{"p":"北京","a":"三河","z":"101600","lat":39.91092,"lng":116.41338},{"p":"河北","a":"沧州","z":"061000","lat":38.31022,"lng":116.84558},{"p":"河北","a":"黄骅","z":"061100","lat":38.37749,"lng":117.33648},{"p":"河北","a":"海兴","z":"061200","lat":38.1494,"lng":117.50442},{"p":"河北","a":"盐山","z":"061300","lat":38.06432,"lng":117.23741},{"p":"河北","a":"孟村","z":"061400","lat":38.31022,"lng":115.33341},{"p":"河北","a":"青县","z":"062600","lat":38.58846,"lng":116.81057},{"p":"河北","a":"南皮","z":"061500","lat":38.04519,"lng":116.7156},{"p":"河北","a":"东光","z":"061600","lat":37.89451,"lng":116.54341},{"p":"河北","a":"吴桥","z":"061800","lat":37.63391,"lng":116.39739},{"p":"河北","a":"泊头","z":"062100","lat":38.08926,"lng":116.58463},{"p":"河北","a":"河间","z":"062400","lat":38.45136,"lng":116.10563},{"p":"河北","a":"肃宁","z":"062300","lat":38.42891,"lng":115.83652},{"p":"河北","a":"任丘","z":"062500","lat":38.71735,"lng":116.10561},{"p":"河北","a":"献县","z":"062200","lat":38.19598,"lng":116.12956},{"p":"河北","a":"衡水","z":"053000","lat":37.74519,"lng":115.67541},{"p":"河北","a":"铙阳","z":"052700","lat":38.24103752542849,"lng":115.73257160535455},{"p":"河北","a":"武强","z":"053300","lat":38.04686,"lng":115.98961},{"p":"河北","a":"武邑","z":"053400","lat":37.80776,"lng":115.89451},{"p":"河北","a":"阜城","z":"061700","lat":37.86873,"lng":116.18242},{"p":"河北","a":"景县","z":"053500","lat":37.69881,"lng":116.27741},{"p":"山东","a":"故城","z":"253800","lat":36.58679,"lng":117.66659},{"p":"河北","a":"枣强","z":"053100","lat":37.51936,"lng":115.73056},{"p":"河北","a":"冀县","z":"053200","lat":37.55708602583317,"lng":115.58542988146456},{"p":"河北","a":"深州","z":"052800","lat":38.00694,"lng":115.56637},{"p":"河北","a":"安平","z":"052600","lat":38.24051,"lng":115.52555},{"p":"河北","a":"邢台","z":"054000","lat":37.17711,"lng":114.14341},{"p":"河北","a":"临西","z":"057800","lat":36.87676,"lng":115.50763},{"p":"河北","a":"内丘","z":"054200","lat":37.29286,"lng":114.51849},{"p":"河北","a":"临城","z":"054300","lat":37.45079,"lng":114.50544},{"p":"河北","a":"柏乡","z":"055400","lat":37.48876,"lng":114.6995},{"p":"河北","a":"宁晋","z":"051600","lat":37.62561,"lng":114.92556},{"p":"河北","a":"隆尧","z":"055300","lat":37.35591,"lng":114.77662},{"p":"河北","a":"巨鹿","z":"055200","lat":37.22709,"lng":115.04359},{"p":"河北","a":"新河","z":"051700","lat":37.53459,"lng":115.24855},{"p":"河北","a":"南宫","z":"051800","lat":37.36407,"lng":115.41453},{"p":"河北","a":"清河","z":"054800","lat":37.04638,"lng":115.67439},{"p":"河北","a":"威县","z":"054700","lat":36.98158,"lng":115.27362},{"p":"河北","a":"广宗","z":"054600","lat":37.08046,"lng":115.1496},{"p":"河北","a":"平乡","z":"054500","lat":37.0691,"lng":115.03658},{"p":"河北","a":"南和","z":"054400","lat":37.011,"lng":114.69055},{"p":"河北","a":"任县","z":"055100","lat":37.12673,"lng":114.67861},{"p":"河北","a":"沙河","z":"054100","lat":36.86113,"lng":114.50947},{"p":"河北","a":"邯郸","z":"056000","lat":36.63126,"lng":114.54563},{"p":"河北","a":"武安","z":"056300","lat":36.70249,"lng":114.21052},{"p":"河北","a":"临漳","z":"056600","lat":36.34077,"lng":114.62643},{"p":"河北","a":"磁县","z":"056500","lat":36.38036,"lng":114.38043},{"p":"河北","a":"涉县","z":"056400","lat":36.59069,"lng":113.69758},{"p":"河北","a":"成安","z":"056700","lat":36.4498,"lng":114.67658},{"p":"河北","a":"永年","z":"057100","lat":36.74757,"lng":114.55063},{"p":"河北","a":"鸡泽","z":"057300","lat":36.9164,"lng":114.89659},{"p":"河北","a":"曲周","z":"057200","lat":36.77154,"lng":114.9634},{"p":"河北","a":"丘县","z":"057400","lat":36.81736241714275,"lng":115.19339516368314},{"p":"河北","a":"馆陶","z":"057700","lat":36.55396,"lng":115.28854},{"p":"河北","a":"大名","z":"056900","lat":36.29129,"lng":115.15461},{"p":"河北","a":"魏县","z":"056800","lat":36.36616,"lng":114.94545},{"p":"河北","a":"广平","z":"057600","lat":36.48978,"lng":114.95441},{"p":"河北","a":"肥乡","z":"057500","lat":36.55383,"lng":114.80655},{"p":"河北","a":"秦皇岛","z":"066000","lat":39.94175,"lng":119.60853},{"p":"河北","a":"昌黎","z":"066600","lat":39.71905,"lng":119.16938},{"p":"河北","a":"卢龙","z":"066400","lat":39.89796,"lng":118.89949},{"p":"河北","a":"抚宁","z":"066300","lat":39.88141,"lng":119.25155},{"p":"河北","a":"青龙","z":"066500","lat":38.31022,"lng":115.33341},{"p":"河南","a":"商丘","z":"476000","lat":34.4202,"lng":115.66245},{"p":"河南","a":"商丘县","z":"476100","lat":34.4202,"lng":115.66245},{"p":"河南","a":"虞城","z":"476300","lat":34.40533,"lng":115.83447},{"p":"河南","a":"夏邑","z":"476400","lat":34.24352,"lng":116.13751},{"p":"河南","a":"永城","z":"476600","lat":33.9348,"lng":116.45557},{"p":"河南","a":"柘城","z":"476200","lat":34.09736,"lng":115.31243},{"p":"河南","a":"宁陵","z":"476700","lat":34.46663,"lng":115.32042},{"p":"河南","a":"睢县","z":"476900","lat":34.45162,"lng":115.07841},{"p":"河南","a":"民权","z":"476800","lat":34.65248,"lng":115.15458},{"p":"河南","a":"郑州","z":"450000","lat":34.75344,"lng":113.63142},{"p":"河南","a":"上街","z":"451000","lat":34.80882,"lng":113.3155},{"p":"河南","a":"荥阳","z":"450100","lat":34.79381,"lng":113.38942},{"p":"河南","a":"新郑","z":"451100","lat":34.40177,"lng":113.74643},{"p":"河南","a":"中牟","z":"451400","lat":34.72501,"lng":113.98248},{"p":"河南","a":"新密","z":"452300","lat":34.5459,"lng":113.39739},{"p":"河南","a":"登封","z":"452400","lat":34.4597,"lng":113.05642},{"p":"河南","a":"巩县","z":"451200","lat":34.754096888696935,"lng":113.02843100495258},{"p":"河南","a":"安阳","z":"455000","lat":36.21891,"lng":114.23838},{"p":"河南","a":"安阳县","z":"455100","lat":36.21891,"lng":114.23838},{"p":"河南","a":"汤阴","z":"456100","lat":35.92764,"lng":114.36341},{"p":"河南","a":"林县","z":"456500","lat":36.08885320844752,"lng":113.82559018908465},{"p":"河南","a":"内黄","z":"456300","lat":35.97695,"lng":114.90759},{"p":"河南","a":"滑县","z":"456400","lat":35.58105,"lng":114.52555},{"p":"河南","a":"新乡","z":"453700","lat":35.19656,"lng":113.81159},{"p":"河南","a":"卫辉","z":"453100","lat":35.40407,"lng":114.0716},{"p":"河南","a":"延津","z":"453200","lat":35.14781,"lng":114.21151},{"p":"河南","a":"原阳","z":"453500","lat":35.07116,"lng":113.94662},{"p":"河南","a":"获嘉","z":"453800","lat":35.26581,"lng":113.66342},{"p":"河南","a":"长垣","z":"453400","lat":35.2072,"lng":114.67561},{"p":"河南","a":"封丘","z":"453300","lat":35.04686,"lng":114.42561},{"p":"河南","a":"辉县","z":"453600","lat":34.20154,"lng":114.01944},{"p":"河南","a":"许昌","z":"461000","lat":34.04143,"lng":113.85848},{"p":"河南","a":"长葛","z":"461500","lat":34.20154,"lng":113.82066},{"p":"河南","a":"鄢陵","z":"461200","lat":34.10888,"lng":114.18464},{"p":"河南","a":"禹州","z":"452500","lat":34.14827,"lng":113.49522},{"p":"河南","a":"平顶山","z":"467000","lat":33.77205,"lng":113.19953},{"p":"河南","a":"舞钢","z":"462500","lat":33.29943,"lng":113.53141},{"p":"河南","a":"郏县","z":"467100","lat":33.97749,"lng":113.21961},{"p":"河南","a":"襄城","z":"452600","lat":33.85791,"lng":113.51342},{"p":"河南","a":"叶县","z":"467200","lat":33.63249,"lng":113.36358},{"p":"河南","a":"鲁山","z":"467300","lat":33.74488,"lng":112.91443},{"p":"河南","a":"宝丰","z":"467400","lat":33.87475,"lng":113.06145},{"p":"河南","a":"汝州","z":"467500","lat":34.17277,"lng":112.85055},{"p":"河南","a":"信阳","z":"464000","lat":32.15301,"lng":114.09748},{"p":"河南","a":"信阳县","z":"464100","lat":32.15301,"lng":114.09748},{"p":"河南","a":"罗山","z":"464200","lat":32.20915,"lng":114.51953},{"p":"河南","a":"卧龙","z":"473000","lat":32.99248,"lng":112.54146},{"p":"河南","a":"宛城","z":"473100","lat":33.00987,"lng":112.54645},{"p":"河南","a":"邓州","z":"474100","lat":32.69392,"lng":112.09342},{"p":"河南","a":"西峡","z":"474500","lat":33.31332,"lng":111.4804},{"p":"河南","a":"浙川","z":"474400","lat":33.14418526002652,"lng":111.49743203615358},{"p":"河南","a":"方城","z":"473200","lat":33.26054,"lng":113.0185},{"p":"河南","a":"社旗","z":"473300","lat":34.20154,"lng":114.01944},{"p":"河南","a":"唐河","z":"473400","lat":32.68772,"lng":112.81342},{"p":"河南","a":"新野","z":"473500","lat":32.52663,"lng":112.36655},{"p":"河南","a":"镇平","z":"474200","lat":33.03972,"lng":112.24154},{"p":"河南","a":"南召","z":"474600","lat":33.49619,"lng":112.43543},{"p":"河南","a":"桐柏","z":"474700","lat":32.38513,"lng":113.43447},{"p":"河南","a":"内乡","z":"474300","lat":33.0512,"lng":111.85543},{"p":"河南","a":"开封","z":"475000","lat":34.80289,"lng":114.31459},{"p":"河南","a":"开封县","z":"475100","lat":34.80289,"lng":114.31459},{"p":"河南","a":"兰考","z":"475300","lat":34.82849,"lng":114.82746},{"p":"河南","a":"杞县","z":"475200","lat":34.55486,"lng":114.78959},{"p":"河南","a":"通许","z":"452200","lat":34.48677,"lng":114.47344},{"p":"河南","a":"尉氏","z":"452100","lat":34.41723,"lng":114.19956},{"p":"河南","a":"洛阳","z":"471000","lat":34.62426,"lng":112.45942},{"p":"河南","a":"洛宁","z":"471700","lat":34.39498,"lng":111.65959},{"p":"河南","a":"孟津","z":"471100","lat":34.83173,"lng":112.45142},{"p":"河南","a":"偃师","z":"471900","lat":34.7338,"lng":112.79642},{"p":"河南","a":"伊川","z":"471300","lat":34.42765,"lng":112.43241},{"p":"河南","a":"宜阳","z":"471600","lat":34.54105,"lng":112.17947},{"p":"河南","a":"新安","z":"471800","lat":34.73438,"lng":112.14061},{"p":"河南","a":"汝阳","z":"471200","lat":34.15984,"lng":112.4795},{"p":"河南","a":"嵩县","z":"471400","lat":34.14072,"lng":112.09241},{"p":"河南","a":"栾川","z":"471500","lat":33.79182,"lng":111.62243},{"p":"河南","a":"焦作","z":"454100","lat":35.22096,"lng":113.24855},{"p":"河南","a":"修武","z":"454300","lat":35.22932,"lng":113.45458},{"p":"河南","a":"武陟","z":"454900","lat":35.10584,"lng":113.4084},{"p":"河南","a":"温县","z":"454800","lat":34.94614,"lng":113.08657},{"p":"河南","a":"孟县","z":"454700","lat":34.91359781788649,"lng":112.79739491253585},{"p":"河南","a":"博爱","z":"454400","lat":35.17731,"lng":113.07048},{"p":"河南","a":"沁阳","z":"454500","lat":35.09379,"lng":112.95752},{"p":"河南","a":"济源","z":"454600","lat":35.11136,"lng":112.5883},{"p":"河南","a":"鹤壁","z":"456600","lat":35.75236,"lng":114.30359},{"p":"河南","a":"浚县","z":"456200","lat":35.68192,"lng":114.55761},{"p":"河南","a":"淇县","z":"456700","lat":35.62728,"lng":114.21549},{"p":"河南","a":"濮阳","z":"457000","lat":35.71789,"lng":115.03558},{"p":"河南","a":"濮阳县","z":"457002","lat":35.71789,"lng":115.03558},{"p":"河南","a":"台前","z":"457600","lat":35.97501,"lng":115.87857},{"p":"河南","a":"范县","z":"457500","lat":35.85766,"lng":115.51059},{"p":"河南","a":"南乐","z":"457400","lat":36.07603,"lng":115.21139},{"p":"河南","a":"清丰","z":"457300","lat":35.89131,"lng":115.11047},{"p":"河南","a":"周口","z":"466000","lat":33.63183,"lng":114.70348},{"p":"河南","a":"西华","z":"466600","lat":33.77322,"lng":114.5356},{"p":"河南","a":"淮阳","z":"466700","lat":33.73735,"lng":114.89259},{"p":"河南","a":"郸城","z":"477100","lat":33.65083,"lng":115.18348},{"p":"河南","a":"鹿邑","z":"477200","lat":33.86717,"lng":115.49059},{"p":"河南","a":"沈丘","z":"466300","lat":33.41569,"lng":115.10546},{"p":"河南","a":"项城","z":"466200","lat":33.47301,"lng":114.88151},{"p":"河南","a":"扶沟","z":"461300","lat":34.06591,"lng":114.40151},{"p":"河南","a":"太康","z":"475400","lat":34.07004,"lng":114.84438},{"p":"河南","a":"商水","z":"466100","lat":33.54888,"lng":114.61842},{"p":"河南","a":"漯河","z":"462000","lat":33.58771,"lng":114.02342},{"p":"河南","a":"临颖","z":"462600","lat":33.83269194792997,"lng":113.93757834379157},{"p":"河南","a":"舞阳","z":"462400","lat":33.44358,"lng":113.61549},{"p":"河南","a":"郾城","z":"462300","lat":33.59342,"lng":114.01339},{"p":"河南","a":"驻马店","z":"463000","lat":33.01784,"lng":114.02847},{"p":"河南","a":"泌阳","z":"463700","lat":32.72973,"lng":113.33356},{"p":"河南","a":"遂平","z":"463100","lat":33.15197,"lng":114.01944},{"p":"河南","a":"汝南","z":"463300","lat":33.01314,"lng":114.36941},{"p":"河南","a":"确山","z":"463200","lat":32.80818,"lng":114.0325},{"p":"河南","a":"西平","z":"462100","lat":33.39386,"lng":114.02747},{"p":"河南","a":"上蔡","z":"463800","lat":33.26851,"lng":114.27049},{"p":"河南","a":"平舆","z":"463400","lat":32.96798,"lng":114.62543},{"p":"河南","a":"新蔡","z":"463500","lat":32.75527,"lng":114.99247},{"p":"河南","a":"正阳","z":"463600","lat":32.61164,"lng":114.3995},{"p":"河南","a":"潢川","z":"465100","lat":32.13753,"lng":115.05847},{"p":"河南","a":"光山","z":"465400","lat":32.01591,"lng":114.92553},{"p":"河南","a":"新县","z":"465500","lat":31.64974,"lng":114.88552},{"p":"河南","a":"淮滨","z":"464400","lat":32.47947,"lng":115.42644},{"p":"河南","a":"固始","z":"465200","lat":32.17417,"lng":115.66049},{"p":"河南","a":"商城","z":"465300","lat":31.80435,"lng":115.41351},{"p":"河南","a":"息县","z":"464300","lat":32.34896,"lng":114.74745},{"p":"河南","a":"三门峡","z":"472000","lat":34.77833,"lng":111.20653},{"p":"河南","a":"卢氏","z":"472200","lat":34.05992,"lng":111.05456},{"p":"河南","a":"渑池","z":"472400","lat":34.7732,"lng":111.76854},{"p":"河南","a":"义马","z":"472300","lat":34.75303,"lng":111.88051},{"p":"河南","a":"灵宝","z":"472500","lat":34.52314,"lng":110.90041},{"p":"河南","a":"陕县","z":"472100","lat":34.7269148015266,"lng":111.10945065249427},{"p":"辽宁","a":"沈阳","z":"110000","lat":41.68383,"lng":123.4711},{"p":"辽宁","a":"新民","z":"110300","lat":42.00711,"lng":122.8754},{"p":"辽宁","a":"辽中","z":"110200","lat":41.52315,"lng":122.77238},{"p":"辽宁","a":"康平","z":"112200","lat":42.74993,"lng":123.33751},{"p":"辽宁","a":"法库","z":"112100","lat":42.50961,"lng":123.41462},{"p":"辽宁","a":"铁岭","z":"112000","lat":42.22923,"lng":123.73537},{"p":"辽宁","a":"铁岭县","z":"112600","lat":42.22923,"lng":123.73537},{"p":"辽宁","a":"昌图","z":"112500","lat":42.79218,"lng":124.1175},{"p":"辽宁","a":"开原","z":"112300","lat":42.55208,"lng":124.04457},{"p":"辽宁","a":"西丰","z":"112400","lat":42.74401,"lng":124.73362},{"p":"辽宁","a":"铁法","z":"112700","lat":42.473738012058256,"lng":123.57350868313209},{"p":"辽宁","a":"大连","z":"116000","lat":38.91895,"lng":121.62163},{"p":"辽宁","a":"庄河","z":"116400","lat":39.68696,"lng":122.9745},{"p":"辽宁","a":"长海","z":"116500","lat":39.27827,"lng":122.59463},{"p":"辽宁","a":"瓦房店","z":"116300","lat":39.63274,"lng":121.98564},{"p":"辽宁","a":"普兰店","z":"116600","lat":39.39809,"lng":121.94646},{"p":"辽宁","a":"金县","z":"116100","lat":39.05643299166072,"lng":121.78943558267059},{"p":"辽宁","a":"新金","z":"116200","lat":39.398089145183164,"lng":121.94645983496748},{"p":"辽宁","a":"鞍山","z":"114000","lat":41.11505,"lng":123.00137},{"p":"辽宁","a":"海城","z":"114200","lat":40.88763,"lng":122.69157},{"p":"辽宁","a":"台安","z":"114100","lat":41.41859,"lng":122.44255},{"p":"辽宁","a":"岫岩","z":"114300","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"抚顺","z":"113000","lat":41.88704,"lng":123.92159},{"p":"辽宁","a":"抚顺县","z":"113100","lat":41.88704,"lng":123.92159},{"p":"辽宁","a":"清原","z":"113300","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"新宾","z":"113200","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"本溪","z":"117000","lat":41.49292,"lng":123.69251},{"p":"辽宁","a":"本溪县","z":"117100","lat":41.49292,"lng":123.69251},{"p":"辽宁","a":"桓仁","z":"117200","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"丹东","z":"118000","lat":40.00641,"lng":124.36155},{"p":"辽宁","a":"东港","z":"118300","lat":39.86772,"lng":124.15961},{"p":"辽宁","a":"凤城","z":"118100","lat":40.45918,"lng":124.07242},{"p":"辽宁","a":"宽甸","z":"118200","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"锦州","z":"121000","lat":41.10093,"lng":121.1326},{"p":"辽宁","a":"凌海","z":"121200","lat":41.16649,"lng":121.36254},{"p":"辽宁","a":"黑山","z":"121400","lat":41.67159,"lng":122.13056},{"p":"辽宁","a":"义县","z":"121100","lat":41.53894,"lng":121.24557},{"p":"辽宁","a":"北宁","z":"121300","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"营口","z":"115000","lat":40.67314,"lng":122.24157},{"p":"辽宁","a":"盖州","z":"115200","lat":40.40617,"lng":122.35559},{"p":"辽宁","a":"大石桥","z":"115100","lat":40.6508,"lng":122.51538},{"p":"辽宁","a":"阜新","z":"123000","lat":42.02802,"lng":121.67641},{"p":"辽宁","a":"阜新县","z":"123100","lat":42.02802,"lng":121.67641},{"p":"辽宁","a":"彰武","z":"123200","lat":42.39271,"lng":122.54545},{"p":"辽宁","a":"辽阳","z":"111000","lat":41.21168,"lng":123.11242},{"p":"辽宁","a":"辽阳县","z":"111200","lat":41.21168,"lng":123.11242},{"p":"辽宁","a":"灯塔","z":"111300","lat":41.43247,"lng":123.34546},{"p":"辽宁","a":"朝阳","z":"122000","lat":41.24108,"lng":120.25939},{"p":"辽宁","a":"朝阳县","z":"122600","lat":41.24108,"lng":120.25939},{"p":"辽宁","a":"建平","z":"122400","lat":41.40946,"lng":119.64938},{"p":"辽宁","a":"北票","z":"122100","lat":41.80648,"lng":120.77763},{"p":"辽宁","a":"凌源","z":"122500","lat":41.25165,"lng":119.40736},{"p":"辽宁","a":"喀喇沁左翼","z":"122300","lat":41.24108,"lng":122.51538},{"p":"辽宁","a":"盘锦","z":"124000","lat":41.12588,"lng":122.07749},{"p":"辽宁","a":"盘山","z":"124100","lat":41.24826,"lng":122.00356},{"p":"辽宁","a":"大洼","z":"124200","lat":41.00818,"lng":122.08855},{"p":"辽宁","a":"葫芦岛","z":"121500","lat":40.71736,"lng":120.8434},{"p":"辽宁","a":"绥中","z":"121700","lat":40.33184,"lng":120.35042},{"p":"辽宁","a":"建昌","z":"122200","lat":40.83038,"lng":119.8436},{"p":"辽宁","a":"兴城","z":"121600","lat":40.61656,"lng":120.76456},{"p":"吉林","a":"长春","z":"130000","lat":43.82195,"lng":125.3306},{"p":"吉林","a":"双阳","z":"130600","lat":43.53109,"lng":125.67145},{"p":"吉林","a":"农安","z":"130200","lat":44.4389,"lng":125.19148},{"p":"吉林","a":"九台","z":"130500","lat":44.15779,"lng":125.84556},{"p":"吉林","a":"德惠","z":"130300","lat":44.52716,"lng":125.73452},{"p":"吉林","a":"榆树","z":"130400","lat":44.84544,"lng":126.53961},{"p":"吉林","a":"吉林","z":"132000","lat":43.84357,"lng":126.55563},{"p":"吉林","a":"永吉","z":"132200","lat":43.67872,"lng":126.50442},{"p":"吉林","a":"磬石","z":"132300","lat":42.95181750011373,"lng":126.0666162988913},{"p":"吉林","a":"桦甸","z":"132400","lat":42.97798,"lng":126.75248},{"p":"吉林","a":"蛟河","z":"132500","lat":43.73,"lng":127.35148},{"p":"吉林","a":"舒兰","z":"132600","lat":44.41227,"lng":126.97138},{"p":"吉林","a":"延吉","z":"133000","lat":42.91272,"lng":129.52052},{"p":"吉林","a":"汪清","z":"133200","lat":43.31845,"lng":129.77761},{"p":"吉林","a":"和龙","z":"133500","lat":42.55232,"lng":129.01739},{"p":"吉林","a":"安图","z":"133600","lat":43.11792,"lng":128.90545},{"p":"吉林","a":"敦化","z":"133700","lat":43.37829,"lng":128.23861},{"p":"吉林","a":"图们","z":"133100","lat":42.97428,"lng":129.85038},{"p":"吉林","a":"龙井","z":"133400","lat":42.77153,"lng":129.43263},{"p":"吉林","a":"四平","z":"136000","lat":43.17199,"lng":124.35648},{"p":"吉林","a":"双辽","z":"136400","lat":43.52453,"lng":123.50944},{"p":"吉林","a":"犁树","z":"136500","lat":43.313345515552975,"lng":124.34240124710388},{"p":"吉林","a":"公主岭","z":"136100","lat":43.51083,"lng":124.82945},{"p":"吉林","a":"通化","z":"134000","lat":41.68568,"lng":125.76539},{"p":"吉林","a":"通化县","z":"134100","lat":41.68568,"lng":125.76539},{"p":"吉林","a":"集安","z":"134200","lat":41.1313,"lng":126.19958},{"p":"吉林","a":"白城","z":"137000","lat":45.6255,"lng":122.84559},{"p":"吉林","a":"通榆","z":"137200","lat":44.81896,"lng":123.09452},{"p":"吉林","a":"大安","z":"131300","lat":45.51305,"lng":124.2985},{"p":"吉林","a":"洮南","z":"137100","lat":45.34113,"lng":122.79447},{"p":"吉林","a":"镇赉","z":"137300","lat":45.85312,"lng":123.20658},{"p":"吉林","a":"辽源","z":"136200","lat":42.89406,"lng":125.15043},{"p":"吉林","a":"东辽","z":"136600","lat":42.93188,"lng":124.99759},{"p":"吉林","a":"东丰","z":"136300","lat":42.68331,"lng":125.53738},{"p":"吉林","a":"松原","z":"131000","lat":45.1474,"lng":124.83148},{"p":"吉林","a":"扶余","z":"131200","lat":44.99417,"lng":126.05661},{"p":"吉林","a":"前郭","z":"131100","lat":43.31845,"lng":125.76539},{"p":"吉林","a":"长岭","z":"131500","lat":44.28164,"lng":123.97437},{"p":"吉林","a":"乾安","z":"131400","lat":45.00843,"lng":124.04756},{"p":"吉林","a":"靖宇","z":"135200","lat":42.39477,"lng":126.8195},{"p":"吉林","a":"长白","z":"134400","lat":43.31845,"lng":125.76539},{"p":"吉林","a":"抚松","z":"134500","lat":42.22734,"lng":127.45537},{"p":"吉林","a":"江源","z":"134300","lat":42.06294,"lng":126.59739},{"p":"吉林","a":"珲春","z":"133300","lat":42.86852,"lng":130.37261},{"p":"吉林","a":"梅河口","z":"135000","lat":42.54488,"lng":125.71761},{"p":"吉林","a":"柳河","z":"135300","lat":42.29087,"lng":125.75142},{"p":"吉林","a":"辉南","z":"135100","lat":42.6907,"lng":126.05358},{"p":"黑龙江","a":"哈尔滨","z":"150000","lat":45.80883,"lng":126.54162},{"p":"黑龙江","a":"阿城","z":"150300","lat":45.55428,"lng":126.96436},{"p":"黑龙江","a":"通河","z":"150900","lat":45.99639,"lng":128.75242},{"p":"黑龙江","a":"方正","z":"150800","lat":45.85776,"lng":128.83563},{"p":"黑龙江","a":"尚志","z":"150600","lat":45.21547,"lng":128.01549},{"p":"黑龙江","a":"延寿","z":"150700","lat":45.45764,"lng":128.33861},{"p":"黑龙江","a":"双成","z":"150100","lat":45.38811152239434,"lng":126.31962313777296},{"p":"黑龙江","a":"肇东","z":"151100","lat":46.05694,"lng":125.96854},{"p":"黑龙江","a":"宾县","z":"150400","lat":45.75247,"lng":127.4735},{"p":"黑龙江","a":"木兰","z":"151900","lat":45.95687,"lng":128.05036},{"p":"黑龙江","a":"五常","z":"150200","lat":44.93784,"lng":127.17353},{"p":"黑龙江","a":"巴彦","z":"151800","lat":46.09128,"lng":127.41055},{"p":"黑龙江","a":"呼兰","z":"150500","lat":45.89521,"lng":126.5944},{"p":"黑龙江","a":"齐齐哈尔","z":"161000","lat":47.35998,"lng":123.92457},{"p":"黑龙江","a":"克山","z":"161600","lat":48.04317,"lng":125.88138},{"p":"黑龙江","a":"拜泉","z":"161700","lat":47.60187,"lng":126.10542},{"p":"黑龙江","a":"依安","z":"161500","lat":47.89948,"lng":125.31248},{"p":"黑龙江","a":"龙江","z":"161100","lat":47.34361,"lng":123.21154},{"p":"黑龙江","a":"讷河","z":"161300","lat":48.49009,"lng":124.89055},{"p":"黑龙江","a":"甘南","z":"162100","lat":47.92688,"lng":123.51249},{"p":"黑龙江","a":"富裕","z":"161200","lat":47.78023,"lng":124.48054},{"p":"黑龙江","a":"克东","z":"161800","lat":48.04824,"lng":126.25539},{"p":"黑龙江","a":"泰来","z":"162400","lat":46.39783,"lng":123.42363},{"p":"黑龙江","a":"牡丹江","z":"157000","lat":44.55625,"lng":129.63954},{"p":"黑龙江","a":"林口","z":"157600","lat":45.28413,"lng":130.28758},{"p":"黑龙江","a":"穆棱","z":"157500","lat":44.92478,"lng":130.53056},{"p":"黑龙江","a":"东宁","z":"157200","lat":44.0961,"lng":131.13154},{"p":"黑龙江","a":"海林","z":"157100","lat":44.59987,"lng":129.38743},{"p":"黑龙江","a":"宁安","z":"157400","lat":44.34698,"lng":129.48937},{"p":"黑龙江","a":"绥芬河","z":"157300","lat":44.41815,"lng":131.15739},{"p":"黑龙江","a":"虎林","z":"158400","lat":45.76895,"lng":132.94347},{"p":"黑龙江","a":"鸡西","z":"158100","lat":45.30087,"lng":130.97562},{"p":"黑龙江","a":"鸡东","z":"158200","lat":45.26618,"lng":131.13056},{"p":"黑龙江","a":"密山","z":"158300","lat":45.53564,"lng":131.85353},{"p":"黑龙江","a":"七台河","z":"154600","lat":45.7763,"lng":131.01154},{"p":"黑龙江","a":"勃利","z":"154500","lat":45.76096,"lng":130.59853},{"p":"黑龙江","a":"佳木斯","z":"154000","lat":46.80569,"lng":130.32736},{"p":"黑龙江","a":"依兰","z":"154800","lat":46.33126,"lng":129.57452},{"p":"黑龙江","a":"汤原","z":"154700","lat":46.73533,"lng":129.91165},{"p":"黑龙江","a":"桦南","z":"154400","lat":46.24508,"lng":130.56039},{"p":"黑龙江","a":"富锦","z":"156100","lat":47.25593,"lng":132.04454},{"p":"黑龙江","a":"抚远","z":"156500","lat":48.37094,"lng":134.31449},{"p":"黑龙江","a":"同江","z":"156400","lat":47.64798,"lng":132.51751},{"p":"黑龙江","a":"桦川","z":"154300","lat":47.02882,"lng":130.72555},{"p":"黑龙江","a":"饶河","z":"156700","lat":46.80418,"lng":134.02047},{"p":"黑龙江","a":"萝北","z":"154200","lat":47.58342,"lng":130.8355},{"p":"黑龙江","a":"鹤岗","z":"154100","lat":47.35606,"lng":130.30443},{"p":"黑龙江","a":"绥滨","z":"156200","lat":47.29527,"lng":131.85949},{"p":"黑龙江","a":"双鸭山","z":"155100","lat":46.65319,"lng":131.16534},{"p":"黑龙江","a":"友谊","z":"156900","lat":46.77297,"lng":131.81459},{"p":"黑龙江","a":"宝清","z":"156600","lat":46.33265,"lng":132.20359},{"p":"黑龙江","a":"集贤","z":"154900","lat":46.73452,"lng":131.14743},{"p":"黑龙江","a":"绥化","z":"152000","lat":46.66003,"lng":126.97536},{"p":"黑龙江","a":"明水","z":"151700","lat":47.17948,"lng":125.91248},{"p":"黑龙江","a":"庆安","z":"152400","lat":46.88574,"lng":127.51461},{"p":"黑龙江","a":"海伦","z":"152300","lat":47.4569,"lng":126.93651},{"p":"黑龙江","a":"绥棱","z":"152200","lat":47.24252,"lng":127.12052},{"p":"黑龙江","a":"望奎","z":"152100","lat":46.83917,"lng":126.49238},{"p":"黑龙江","a":"兰西","z":"151500","lat":46.2581,"lng":126.29462},{"p":"黑龙江","a":"青冈","z":"151600","lat":46.71068,"lng":126.10049},{"p":"黑龙江","a":"黑河","z":"164300","lat":50.25127,"lng":127.53549},{"p":"黑龙江","a":"北安","z":"164000","lat":48.24742,"lng":126.49738},{"p":"黑龙江","a":"孙吴","z":"164200","lat":49.43145,"lng":127.34239},{"p":"黑龙江","a":"逊克","z":"164400","lat":49.56949,"lng":128.48558},{"p":"黑龙江","a":"德都","z":"164100","lat":48.52260955176269,"lng":126.21155518831091},{"p":"黑龙江","a":"嫩江","z":"161400","lat":49.19132,"lng":125.22763},{"p":"黑龙江","a":"五大连池","z":"164500","lat":48.52261,"lng":126.21156},{"p":"黑龙江","a":"加格达奇","z":"165000","lat":50.42003,"lng":124.15293},{"p":"黑龙江","a":"塔河","z":"165200","lat":52.34031,"lng":124.71651},{"p":"黑龙江","a":"呼玛","z":"165100","lat":51.73095,"lng":126.65965},{"p":"黑龙江","a":"漠河","z":"165300","lat":52.9783,"lng":122.54542},{"p":"黑龙江","a":"伊春","z":"153000","lat":47.73332,"lng":128.84755},{"p":"黑龙江","a":"嘉荫","z":"153200","lat":48.89498,"lng":130.41056},{"p":"黑龙江","a":"铁力","z":"152500","lat":46.99295,"lng":128.03836},{"p":"黑龙江","a":"大庆","z":"163000","lat":46.59363,"lng":125.10866},{"p":"黑龙江","a":"林甸","z":"162300","lat":47.17723,"lng":124.86965},{"p":"黑龙江","a":"安达","z":"151400","lat":46.42572,"lng":125.34862},{"p":"黑龙江","a":"肇州","z":"151200","lat":45.70511,"lng":125.27537},{"p":"黑龙江","a":"杜尔伯特","z":"162000","lat":46.73533,"lng":127.51461},{"p":"黑龙江","a":"肇源","z":"151300","lat":45.52415,"lng":125.08457},{"p":"内蒙古","a":"海拉尔","z":"021000","lat":49.21822,"lng":119.74247},{"p":"内蒙古","a":"鄂温克","z":"021100","lat":41.93221,"lng":113.85451},{"p":"黑龙江","a":"阿荣旗","z":"162750","lat":46.73533,"lng":127.51461},{"p":"内蒙古","a":"牙克石","z":"022100","lat":49.29202,"lng":120.71835},{"p":"黑龙江","a":"扎兰屯","z":"162650","lat":46.73533,"lng":127.51461},{"p":"内蒙古","a":"鄂伦春","z":"022400","lat":41.93221,"lng":113.85451},{"p":"内蒙古","a":"陈巴尔虎旗","z":"021500","lat":49.33491,"lng":119.43046},{"p":"内蒙古","a":"新巴尔虎左旗","z":"021200","lat":48.22379,"lng":118.27661},{"p":"内蒙古","a":"新巴尔虎右旗","z":"021300","lat":48.67705,"lng":116.83063},{"p":"内蒙古","a":"根河","z":"022300","lat":50.78614,"lng":121.52759},{"p":"内蒙古","a":"额尔古纳右旗","z":"022200","lat":50.24813175863642,"lng":120.18663369726426},{"p":"黑龙江","a":"莫力达瓦旗","z":"162800","lat":46.73533,"lng":127.51461},{"p":"内蒙古","a":"满洲里","z":"021400","lat":49.6041,"lng":117.38544},{"p":"内蒙古","a":"呼和浩特","z":"010000","lat":40.84842,"lng":111.75551},{"p":"内蒙古","a":"托克托","z":"010200","lat":40.28315,"lng":111.20057},{"p":"内蒙古","a":"土默特左旗","z":"010100","lat":40.73529,"lng":111.16959},{"p":"内蒙古","a":"和林格尔","z":"011500","lat":40.3848,"lng":111.82843},{"p":"内蒙古","a":"武川","z":"011700","lat":41.10242,"lng":111.4575},{"p":"内蒙古","a":"清水河","z":"011600","lat":39.92633,"lng":111.65358},{"p":"内蒙古","a":"包头","z":"014000","lat":40.66293,"lng":109.84654},{"p":"内蒙古","a":"固阳","z":"014200","lat":41.04016,"lng":110.06643},{"p":"内蒙古","a":"土默特右旗","z":"014100","lat":40.57513,"lng":110.53039},{"p":"内蒙古","a":"白云鄂博","z":"014080","lat":41.93221,"lng":113.85451},{"p":"内蒙古","a":"达茂旗","z":"014300","lat":41.93221,"lng":113.85451},{"p":"内蒙古","a":"乌海","z":"016000","lat":39.66201,"lng":106.80039},{"p":"内蒙古","a":"集宁","z":"012000","lat":41.04115,"lng":113.12059},{"p":"内蒙古","a":"四子王旗","z":"011800","lat":41.53935,"lng":111.71242},{"p":"内蒙古","a":"化德","z":"013300","lat":41.9096,"lng":114.01641},{"p":"内蒙古","a":"丰镇","z":"012100","lat":41.93221,"lng":113.85451},{"p":"内蒙古","a":"卓资","z":"012300","lat":40.90029,"lng":112.58441},{"p":"内蒙古","a":"商都","z":"013400","lat":41.56757,"lng":113.58464},{"p":"内蒙古","a":"兴和","z":"013600","lat":40.87934,"lng":113.84058},{"p":"内蒙古","a":"凉城","z":"013700","lat":40.53716,"lng":112.5106},{"p":"内蒙古","a":"察哈尔右翼前旗","z":"012200","lat":40.79127,"lng":113.22161},{"p":"内蒙古","a":"察哈尔右翼中旗","z":"013500","lat":41.28327,"lng":112.64258},{"p":"内蒙古","a":"察哈尔右翼后旗","z":"012400","lat":41.44177,"lng":113.19853},{"p":"内蒙古","a":"通辽","z":"028000","lat":43.65798,"lng":122.25052},{"p":"内蒙古","a":"开鲁","z":"028400","lat":43.60637,"lng":121.32539},{"p":"内蒙古","a":"库伦旗","z":"028200","lat":42.74121,"lng":121.81741},{"p":"内蒙古","a":"奈曼旗","z":"028300","lat":42.87185,"lng":120.66465},{"p":"内蒙古","a":"扎鲁特旗","z":"029100","lat":44.56221,"lng":120.91863},{"p":"内蒙古","a":"科尔沁左翼中旗","z":"029300","lat":43.62871,"lng":122.26246},{"p":"内蒙古","a":"科尔沁左翼后旗","z":"028100","lat":43.62871,"lng":122.26246},{"p":"内蒙古","a":"霍林郭勒","z":"029200","lat":45.53751,"lng":119.67047},{"p":"内蒙古","a":"赤峰","z":"024000","lat":42.26169,"lng":118.89552},{"p":"内蒙古","a":"阿鲁科尔沁","z":"025500","lat":43.87795,"lng":120.07261},{"p":"内蒙古","a":"宁城","z":"024200","lat":41.60025,"lng":119.35061},{"p":"内蒙古","a":"敖汉旗","z":"024300","lat":42.29651,"lng":119.92758},{"p":"内蒙古","a":"翁牛特旗","z":"024500","lat":42.94202,"lng":119.01251},{"p":"内蒙古","a":"巴林左旗","z":"025400","lat":43.97638,"lng":119.38644},{"p":"内蒙古","a":"巴林右旗","z":"025100","lat":43.54013,"lng":118.67039},{"p":"内蒙古","a":"林西","z":"025200","lat":43.62421,"lng":118.06246},{"p":"内蒙古","a":"克什克腾旗","z":"025300","lat":43.27076,"lng":117.55162},{"p":"内蒙古","a":"喀喇沁旗","z":"024400","lat":41.93221,"lng":118.71047},{"p":"内蒙古","a":"东胜","z":"017000","lat":39.82799,"lng":109.96956},{"p":"内蒙古","a":"伊金霍洛旗","z":"017200","lat":39.57009,"lng":109.75459},{"p":"内蒙古","a":"准格尔旗","z":"017100","lat":39.87054,"lng":111.2464},{"p":"内蒙古","a":"杭棉旗","z":"017400","lat":39.83881576881519,"lng":108.74241293878582},{"p":"内蒙古","a":"乌审","z":"017300","lat":38.61003,"lng":108.82443},{"p":"内蒙古","a":"鄂托克旗","z":"016100","lat":39.09529,"lng":107.98244},{"p":"内蒙古","a":"鄂托克前旗","z":"016200","lat":38.18822,"lng":107.48458},{"p":"内蒙古","a":"临河","z":"015000","lat":40.75668,"lng":107.36953},{"p":"内蒙古","a":"五原","z":"015100","lat":41.09445,"lng":108.27349},{"p":"内蒙古","a":"磴口","z":"015200","lat":40.33647,"lng":107.01452},{"p":"内蒙古","a":"乌拉特前镇","z":"014400","lat":40.7421,"lng":108.65862},{"p":"内蒙古","a":"乌拉特中镇","z":"015300","lat":41.59335,"lng":108.51951},{"p":"内蒙古","a":"乌拉特后镇","z":"015500","lat":41.08942,"lng":107.08155},{"p":"内蒙古","a":"杭锦后旗","z":"015400","lat":40.89218,"lng":107.15737},{"p":"内蒙古","a":"锡林浩特","z":"026000","lat":43.93833,"lng":116.09361},{"p":"内蒙古","a":"二连浩特","z":"012600","lat":43.6488,"lng":111.95836},{"p":"内蒙古","a":"多伦","z":"027300","lat":42.20892,"lng":116.49251},{"p":"内蒙古","a":"太仆寺旗","z":"027000","lat":41.88229,"lng":115.29054},{"p":"内蒙古","a":"苏尼特左旗","z":"013100","lat":43.86555,"lng":113.67348},{"p":"内蒙古","a":"苏尼特右旗","z":"012500","lat":42.74737,"lng":112.64857},{"p":"内蒙古","a":"镶黄旗","z":"013200","lat":42.23766,"lng":113.85451},{"p":"内蒙古","a":"东乌珠穆沁旗","z":"026300","lat":45.51574,"lng":116.9785},{"p":"内蒙古","a":"西乌珠穆沁旗","z":"026200","lat":44.5938,"lng":117.61638},{"p":"内蒙古","a":"阿马嗄旗","z":"026100","lat":44.028101587022626,"lng":114.95736709771691},{"p":"内蒙古","a":"正镶白旗","z":"027100","lat":42.29261,"lng":115.03662},{"p":"内蒙古","a":"正蓝旗","z":"027200","lat":42.24712,"lng":115.9986},{"p":"吉林","a":"乌兰浩特","z":"137400","lat":43.31845,"lng":125.76539},{"p":"吉林","a":"扎赉特旗","z":"137600","lat":43.31845,"lng":125.76539},{"p":"山西","a":"突泉","z":"037500","lat":37.69284,"lng":112.74062},{"p":"内蒙古","a":"科右中旗","z":"029400","lat":45.06647099342768,"lng":121.48354781458434},{"p":"宁夏","a":"阿拉善左旗","z":"750300","lat":37.7893,"lng":106.24858},{"p":"甘肃","a":"阿拉善右旗","z":"737300","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"额济纳旗","z":"735400","lat":35.50793,"lng":104.37749},{"p":"江苏","a":"南京","z":"210000","lat":32.06465,"lng":118.80242},{"p":"江苏","a":"江浦","z":"211800","lat":32.06467927792303,"lng":118.63460405875492},{"p":"江苏","a":"六合","z":"211500","lat":32.32867,"lng":118.82747},{"p":"江苏","a":"江宁","z":"211100","lat":31.95853,"lng":118.84657},{"p":"江苏","a":"高淳","z":"211300","lat":31.33364,"lng":118.8985},{"p":"江苏","a":"溧水","z":"211200","lat":31.65728,"lng":119.0344},{"p":"江苏","a":"无锡","z":"214000","lat":31.49881,"lng":120.31858},{"p":"江苏","a":"江阴","z":"214400","lat":31.92604,"lng":120.29157},{"p":"江苏","a":"宜兴","z":"214200","lat":31.34296,"lng":119.83161},{"p":"江苏","a":"锡山","z":"214100","lat":31.59476,"lng":120.36343},{"p":"江苏","a":"镇江","z":"212000","lat":32.16914,"lng":119.52265},{"p":"江苏","a":"丹徒","z":"212100","lat":32.13792,"lng":119.4405},{"p":"江苏","a":"丹阳","z":"212300","lat":32.01592,"lng":119.6125},{"p":"江苏","a":"句容","z":"212400","lat":31.95092,"lng":119.17543},{"p":"江苏","a":"扬中","z":"212200","lat":32.24297,"lng":119.80352},{"p":"江苏","a":"苏州","z":"215000","lat":31.30356,"lng":120.59241},{"p":"江苏","a":"吴江","z":"215200","lat":31.14464,"lng":120.65157},{"p":"江苏","a":"吴县","z":"215100","lat":31.268261445846264,"lng":120.63850751921002},{"p":"江苏","a":"南通","z":"226300","lat":31.98655,"lng":120.90159},{"p":"江苏","a":"如东","z":"226400","lat":32.33587,"lng":121.19244},{"p":"江苏","a":"如皋","z":"226500","lat":32.37785,"lng":120.57947},{"p":"江苏","a":"海门","z":"226100","lat":31.87361,"lng":121.18844},{"p":"江苏","a":"启东","z":"226200","lat":31.81423,"lng":121.66347},{"p":"江苏","a":"海安","z":"226600","lat":32.5392,"lng":120.47443},{"p":"江苏","a":"扬州","z":"225000","lat":32.40068,"lng":119.41942},{"p":"江苏","a":"江都","z":"225200","lat":32.44029,"lng":119.5766},{"p":"江苏","a":"邗江","z":"225100","lat":32.38275,"lng":119.40439},{"p":"江苏","a":"仪征","z":"211400","lat":32.27809,"lng":119.19147},{"p":"江苏","a":"高邮","z":"225600","lat":32.78715,"lng":119.46562},{"p":"江苏","a":"宝应","z":"225800","lat":33.24721,"lng":119.36556},{"p":"江苏","a":"盐城","z":"224000","lat":33.3551,"lng":120.16754},{"p":"江苏","a":"响水","z":"224600","lat":34.20474,"lng":119.5846},{"p":"江苏","a":"滨海","z":"224500","lat":33.99565,"lng":119.82762},{"p":"江苏","a":"阜宁","z":"224400","lat":33.76508,"lng":119.80958},{"p":"江苏","a":"射阳","z":"224300","lat":33.78101,"lng":120.26445},{"p":"江苏","a":"建湖","z":"224700","lat":33.46983,"lng":119.80553},{"p":"江苏","a":"大丰","z":"224100","lat":33.20476,"lng":120.50744},{"p":"江苏","a":"东台","z":"224200","lat":32.87272,"lng":120.32654},{"p":"江苏","a":"徐州","z":"221000","lat":34.21267,"lng":117.29058},{"p":"江苏","a":"铜山","z":"221100","lat":34.1861,"lng":117.17557},{"p":"江苏","a":"丰县","z":"221700","lat":34.69977,"lng":116.60258},{"p":"江苏","a":"沛县","z":"221600","lat":34.76515,"lng":116.94259},{"p":"江苏","a":"邳县","z":"221300","lat":34.34464551932591,"lng":118.0191233013022},{"p":"江苏","a":"新沂","z":"221400","lat":34.37561,"lng":118.36154},{"p":"江苏","a":"睢宁","z":"221200","lat":33.91879,"lng":117.94743},{"p":"江苏","a":"淮阴","z":"223000","lat":33.63815,"lng":119.04142},{"p":"江苏","a":"淮阴县","z":"223300","lat":33.63815,"lng":119.04142},{"p":"江苏","a":"淮安","z":"223200","lat":33.509,"lng":119.14746},{"p":"江苏","a":"洪泽","z":"223100","lat":33.29962,"lng":118.87958},{"p":"江苏","a":"金湖","z":"211600","lat":33.03128,"lng":119.02647},{"p":"江苏","a":"涟水","z":"223400","lat":33.78708,"lng":119.26645},{"p":"江苏","a":"盱眙","z":"211700","lat":33.01825,"lng":118.55144},{"p":"江苏","a":"连云港","z":"222000","lat":34.60225,"lng":119.22862},{"p":"江苏","a":"东海","z":"222300","lat":34.54792,"lng":118.75957},{"p":"江苏","a":"赣榆","z":"222100","lat":34.84768,"lng":119.17943},{"p":"江苏","a":"灌云","z":"222200","lat":34.28862,"lng":119.24653},{"p":"江苏","a":"灌南","z":"223500","lat":34.09259,"lng":119.32254},{"p":"江苏","a":"常州","z":"213000","lat":31.8158,"lng":119.98148},{"p":"江苏","a":"武进","z":"213100","lat":31.70645,"lng":119.94861},{"p":"江苏","a":"金坛","z":"213200","lat":31.72889,"lng":119.60457},{"p":"江苏","a":"溧阳","z":"213300","lat":31.4221,"lng":119.49151},{"p":"江苏","a":"张家港","z":"215600","lat":31.88114,"lng":120.56155},{"p":"江苏","a":"常熟","z":"215500","lat":31.65954,"lng":120.7595},{"p":"江苏","a":"昆山","z":"215300","lat":31.39086,"lng":120.98745},{"p":"江苏","a":"太仓","z":"215400","lat":31.4646,"lng":121.1356},{"p":"江苏","a":"泰州","z":"225300","lat":32.46068,"lng":119.92957},{"p":"江苏","a":"靖江","z":"214500","lat":31.98817,"lng":120.28353},{"p":"江苏","a":"泰兴","z":"225400","lat":32.17747,"lng":120.0586},{"p":"江苏","a":"姜堰","z":"225500","lat":32.51523,"lng":120.1334},{"p":"江苏","a":"兴化","z":"225700","lat":32.91782,"lng":119.85751},{"p":"江苏","a":"沐阳","z":"223600","lat":34.11745420947911,"lng":118.81041906570952},{"p":"江苏","a":"宿迁","z":"223800","lat":33.96775,"lng":118.28157},{"p":"江苏","a":"泗阳","z":"223700","lat":33.72833,"lng":118.70947},{"p":"江苏","a":"泗洪","z":"211900","lat":33.46573,"lng":118.22242},{"p":"山东","a":"荷泽","z":"274000","lat":36.58679,"lng":117.66659},{"p":"山东","a":"巨野","z":"274900","lat":35.40206,"lng":116.1016},{"p":"山东","a":"定陶","z":"274100","lat":35.07728,"lng":115.57944},{"p":"安徽","a":"成武","z":"243600","lat":31.67627,"lng":117.39551},{"p":"山东","a":"单县","z":"273700","lat":34.78466,"lng":116.11158},{"p":"山东","a":"曹县","z":"274400","lat":34.83181,"lng":115.54846},{"p":"山东","a":"东明","z":"274500","lat":35.2957,"lng":115.09642},{"p":"山东","a":"鄄城","z":"274600","lat":35.5692,"lng":115.51661},{"p":"山东","a":"郓城","z":"274700","lat":35.6059,"lng":115.95045},{"p":"山东","a":"济南","z":"250000","lat":36.65655,"lng":117.1264},{"p":"山东","a":"长清","z":"250300","lat":36.56022,"lng":116.75839},{"p":"山东","a":"章丘","z":"250200","lat":36.68553,"lng":117.53257},{"p":"山东","a":"商河","z":"251600","lat":37.31497,"lng":117.16353},{"p":"山东","a":"济阳","z":"251400","lat":36.98397,"lng":117.18062},{"p":"山东","a":"平阴","z":"250400","lat":36.29486,"lng":116.46262},{"p":"山东","a":"青岛","z":"266000","lat":36.07223,"lng":120.38946},{"p":"山东","a":"胶南","z":"266400","lat":36.58679,"lng":117.66659},{"p":"山东","a":"胶州","z":"266300","lat":36.27035,"lng":120.03954},{"p":"山东","a":"平度","z":"262800","lat":36.78269,"lng":119.99441},{"p":"山东","a":"莱西","z":"266600","lat":36.89396,"lng":120.52456},{"p":"山东","a":"即墨","z":"266200","lat":36.39475,"lng":120.45354},{"p":"山东","a":"淄博","z":"255000","lat":36.81909,"lng":118.06145},{"p":"山东","a":"桓台","z":"256400","lat":36.96561,"lng":118.10443},{"p":"山东","a":"高青","z":"256300","lat":37.17727,"lng":117.83339},{"p":"山东","a":"沂源","z":"256100","lat":36.19092,"lng":118.17749},{"p":"山东","a":"德州","z":"253000","lat":37.44131,"lng":116.36556},{"p":"山东","a":"庆云","z":"253700","lat":37.78159,"lng":117.39145},{"p":"山东","a":"监邑","z":"251500","lat":36.58679,"lng":117.66659},{"p":"山东","a":"夏津","z":"253200","lat":36.95415,"lng":116.00853},{"p":"山东","a":"平原","z":"253100","lat":37.17122,"lng":116.4405},{"p":"山东","a":"宁津","z":"253400","lat":37.65802,"lng":116.80654},{"p":"山东","a":"齐河","z":"251100","lat":36.78994,"lng":116.76939},{"p":"山东","a":"乐陵","z":"253600","lat":37.73592,"lng":117.23841},{"p":"山东","a":"武城","z":"253300","lat":37.21922,"lng":116.07551},{"p":"山东","a":"禹城","z":"251200","lat":36.94024,"lng":116.64437},{"p":"山东","a":"陵县","z":"253500","lat":37.34713243458088,"lng":116.5894000143425},{"p":"山东","a":"烟台","z":"264000","lat":37.47004,"lng":121.45442},{"p":"山东","a":"招远","z":"265400","lat":37.36114,"lng":120.4406},{"p":"山东","a":"莱阳","z":"265200","lat":36.98464,"lng":120.71841},{"p":"山东","a":"海阳","z":"265100","lat":36.69327,"lng":121.18046},{"p":"山东","a":"长岛","z":"265800","lat":37.92763,"lng":120.74343},{"p":"山东","a":"莱州","z":"261400","lat":37.18264,"lng":119.94859},{"p":"山东","a":"龙口","z":"265700","lat":37.65256,"lng":120.48537},{"p":"山东","a":"蓬莱","z":"265600","lat":37.81644,"lng":120.76556},{"p":"山东","a":"栖霞","z":"265300","lat":37.34142,"lng":120.85642},{"p":"山东","a":"牟平","z":"264100","lat":37.39292,"lng":121.60655},{"p":"山东","a":"潍坊","z":"261000","lat":36.71265,"lng":119.16838},{"p":"山东","a":"寿光","z":"262700","lat":36.86192,"lng":118.79742},{"p":"山东","a":"昌邑","z":"261300","lat":36.86516,"lng":119.40441},{"p":"山东","a":"高密","z":"261500","lat":36.38896,"lng":119.76241},{"p":"山东","a":"诸城","z":"262200","lat":36.00201,"lng":119.4164},{"p":"山东","a":"安丘","z":"262100","lat":36.48384,"lng":119.22561},{"p":"山东","a":"临朐","z":"262600","lat":36.51913,"lng":118.54945},{"p":"山东","a":"青州","z":"262500","lat":36.69042,"lng":118.48654},{"p":"山东","a":"昌乐","z":"262400","lat":36.713,"lng":118.83649},{"p":"山东","a":"济宁","z":"272100","lat":35.42018,"lng":116.59361},{"p":"山东","a":"梁山","z":"274800","lat":35.80806,"lng":116.10262},{"p":"山东","a":"曲阜","z":"273100","lat":35.58737,"lng":116.99342},{"p":"山东","a":"兖州","z":"272000","lat":35.55795,"lng":116.79012},{"p":"山东","a":"邹城","z":"273500","lat":35.40752,"lng":117.0144},{"p":"山东","a":"微山","z":"277600","lat":34.81332,"lng":117.13541},{"p":"山东","a":"鱼台","z":"272300","lat":35.01789,"lng":116.65739},{"p":"山东","a":"金乡","z":"272200","lat":35.07257,"lng":116.31853},{"p":"山东","a":"嘉祥","z":"272400","lat":35.41326,"lng":116.34861},{"p":"山东","a":"泗水","z":"273200","lat":35.6706,"lng":117.25743},{"p":"山东","a":"汶上","z":"272500","lat":35.71706,"lng":116.50544},{"p":"山东","a":"泰安","z":"271000","lat":36.20586,"lng":117.09449},{"p":"山东","a":"新泰","z":"271200","lat":35.91462,"lng":117.77461},{"p":"山东","a":"宁阳","z":"271400","lat":35.76454,"lng":116.81258},{"p":"山东","a":"东平","z":"271500","lat":35.94191,"lng":116.47759},{"p":"山东","a":"肥城","z":"271600","lat":36.18881,"lng":116.7754},{"p":"山东","a":"临沂","z":"276000","lat":35.11067,"lng":118.36353},{"p":"山东","a":"苍山","z":"277700","lat":36.58679,"lng":117.66659},{"p":"山东","a":"平邑","z":"273300","lat":35.51202,"lng":117.64654},{"p":"山东","a":"蒙阴","z":"276200","lat":35.71635,"lng":117.95141},{"p":"山东","a":"沂水","z":"276400","lat":35.79618,"lng":118.63462},{"p":"山东","a":"沂南","z":"276300","lat":35.5561,"lng":118.47149},{"p":"山东","a":"莒南","z":"276600","lat":35.18081,"lng":118.84154},{"p":"山东","a":"临沭","z":"276700","lat":34.92602,"lng":118.65749},{"p":"山东","a":"郯城","z":"276100","lat":34.61923,"lng":118.37359},{"p":"山东","a":"费县","z":"273400","lat":35.2723,"lng":117.98443},{"p":"山东","a":"滨州","z":"256600","lat":37.3882,"lng":117.9774},{"p":"山东","a":"博兴","z":"256500","lat":37.16048,"lng":118.11749},{"p":"山东","a":"邹平","z":"256200","lat":36.87003,"lng":117.74948},{"p":"山东","a":"惠民","z":"251700","lat":37.4958,"lng":117.51651},{"p":"山东","a":"无棣","z":"251900","lat":37.77757,"lng":117.63246},{"p":"山东","a":"沾化","z":"256800","lat":37.7053,"lng":118.10545},{"p":"山东","a":"阳信","z":"251800","lat":37.64734,"lng":117.58444},{"p":"山东","a":"东营","z":"257000","lat":37.45485,"lng":118.58846},{"p":"山东","a":"利津","z":"257400","lat":37.49586,"lng":118.26162},{"p":"山东","a":"广饶","z":"257300","lat":37.05964,"lng":118.4135},{"p":"山东","a":"垦利","z":"257500","lat":37.57856,"lng":118.58143},{"p":"山东","a":"威海","z":"264200","lat":37.51643,"lng":122.12754},{"p":"山东","a":"荣城","z":"264300","lat":36.58679,"lng":117.66659},{"p":"山东","a":"文登","z":"264400","lat":37.20011,"lng":122.06443},{"p":"山东","a":"乳山","z":"264500","lat":36.92518,"lng":121.54643},{"p":"山东","a":"枣庄","z":"277100","lat":34.81599,"lng":117.33054},{"p":"山东","a":"滕州","z":"277500","lat":35.12003,"lng":117.17257},{"p":"山东","a":"日照","z":"276800","lat":35.42284,"lng":119.53342},{"p":"山东","a":"五莲","z":"262300","lat":35.7557,"lng":119.21558},{"p":"山东","a":"河口","z":"257200","lat":37.89112,"lng":118.53251},{"p":"山东","a":"莱芜","z":"271100","lat":36.20884,"lng":117.66659},{"p":"山东","a":"聊城","z":"252000","lat":36.46276,"lng":115.99159},{"p":"山东","a":"临清","z":"252600","lat":36.84429,"lng":115.71147},{"p":"山东","a":"茌平","z":"252100","lat":36.58679,"lng":116.26146},{"p":"山东","a":"高唐","z":"251300","lat":36.85159,"lng":116.2356},{"p":"山东","a":"东阿","z":"252200","lat":36.34096,"lng":116.25449},{"p":"山东","a":"阳谷","z":"252300","lat":36.12082,"lng":115.7984},{"p":"山东","a":"莘县","z":"252400","lat":36.23991,"lng":115.6774},{"p":"山东","a":"冠县","z":"252500","lat":36.49024,"lng":115.4494},{"p":"安徽","a":"寿县","z":"232200","lat":32.56155,"lng":116.80556},{"p":"安徽","a":"舒城","z":"231300","lat":31.46769,"lng":116.9556},{"p":"安徽","a":"六安","z":"237000","lat":31.74145,"lng":116.52641},{"p":"安徽","a":"绩溪","z":"245300","lat":30.07329,"lng":118.58544},{"p":"安徽","a":"广德","z":"242200","lat":30.88367,"lng":119.42748},{"p":"安徽","a":"旌德","z":"242600","lat":30.29248,"lng":118.54647},{"p":"安徽","a":"宁国","z":"242300","lat":30.63935,"lng":118.98961},{"p":"安徽","a":"郎溪","z":"242100","lat":31.13268,"lng":119.18647},{"p":"安徽","a":"泾县","z":"242500","lat":30.69467,"lng":118.42643},{"p":"安徽","a":"宣州","z":"242000","lat":30.95216,"lng":118.76255},{"p":"安徽","a":"铜陵县","z":"244100","lat":30.95123,"lng":117.81848},{"p":"安徽","a":"铜陵","z":"244000","lat":30.95123,"lng":117.81848},{"p":"安徽","a":"濉溪","z":"235100","lat":33.92163,"lng":116.77239},{"p":"安徽","a":"淮北","z":"235000","lat":33.96166,"lng":116.80454},{"p":"安徽","a":"黟县","z":"245500","lat":29.93105,"lng":117.94448},{"p":"安徽","a":"休宁","z":"245400","lat":29.79546,"lng":118.20543},{"p":"安徽","a":"祁门","z":"245600","lat":29.86034,"lng":117.72339},{"p":"安徽","a":"歙县","z":"245200","lat":29.86629,"lng":118.42146},{"p":"安徽","a":"黄山","z":"245000","lat":30.27865,"lng":118.14761},{"p":"安徽","a":"利辛","z":"236700","lat":33.1556,"lng":116.19149},{"p":"安徽","a":"临泉","z":"236400","lat":33.04596,"lng":115.26762},{"p":"安徽","a":"太和","z":"236600","lat":33.16596,"lng":115.62862},{"p":"安徽","a":"颍上","z":"236200","lat":32.65903,"lng":116.26348},{"p":"安徽","a":"界首","z":"236500","lat":33.26278,"lng":115.38061},{"p":"安徽","a":"涡阳","z":"233600","lat":33.49857,"lng":116.22161},{"p":"安徽","a":"蒙城","z":"233500","lat":33.27166,"lng":116.57159},{"p":"安徽","a":"阜南","z":"236300","lat":32.6641,"lng":115.60255},{"p":"安徽","a":"毫州","z":"236800","lat":31.67627,"lng":117.39551},{"p":"安徽","a":"阜阳","z":"236000","lat":32.89606,"lng":115.82044},{"p":"安徽","a":"泗县","z":"234300","lat":33.48869,"lng":117.91659},{"p":"安徽","a":"灵壁","z":"234200","lat":31.67627,"lng":117.39551},{"p":"安徽","a":"砀山","z":"235300","lat":34.44843,"lng":116.37252},{"p":"安徽","a":"萧县","z":"235200","lat":34.19427,"lng":116.95358},{"p":"安徽","a":"宿州","z":"234000","lat":33.6521,"lng":116.97054},{"p":"安徽","a":"岳西","z":"246600","lat":30.85523,"lng":116.36656},{"p":"安徽","a":"怀宁","z":"246100","lat":30.7394,"lng":116.83659},{"p":"安徽","a":"宿松","z":"246500","lat":30.15979,"lng":116.13552},{"p":"安徽","a":"潜山","z":"246300","lat":30.63676,"lng":116.58761},{"p":"安徽","a":"望江","z":"246200","lat":30.12997,"lng":116.70059},{"p":"安徽","a":"桐城","z":"231400","lat":31.04197,"lng":116.98047},{"p":"安徽","a":"枞阳","z":"246700","lat":30.70567,"lng":117.22644},{"p":"安徽","a":"太湖","z":"246400","lat":30.46011,"lng":116.31548},{"p":"安徽","a":"安庆","z":"246000","lat":30.53096,"lng":117.0636},{"p":"安徽","a":"当涂","z":"243100","lat":31.57665,"lng":118.5046},{"p":"安徽","a":"马鞍山","z":"243000","lat":31.67627,"lng":118.51358},{"p":"安徽","a":"凤台","z":"232100","lat":32.7151,"lng":116.71757},{"p":"安徽","a":"淮南","z":"232000","lat":32.63185,"lng":117.00639},{"p":"安徽","a":"南陵","z":"242400","lat":30.92026,"lng":118.34042},{"p":"安徽","a":"繁昌","z":"241200","lat":31.10796,"lng":118.20542},{"p":"安徽","a":"芜湖县","z":"241100","lat":31.14124,"lng":118.58244},{"p":"安徽","a":"芜湖","z":"241000","lat":31.14124,"lng":118.58244},{"p":"安徽","a":"固镇","z":"233700","lat":31.67627,"lng":117.39551},{"p":"安徽","a":"怀远","z":"233400","lat":32.976,"lng":117.21151},{"p":"安徽","a":"五河","z":"233300","lat":33.13271,"lng":117.88756},{"p":"安徽","a":"蚌埠","z":"233000","lat":32.92152,"lng":117.39551},{"p":"安徽","a":"长丰","z":"231100","lat":32.48372,"lng":117.17356},{"p":"安徽","a":"肥西","z":"231200","lat":31.71296,"lng":117.16456},{"p":"安徽","a":"肥东","z":"231600","lat":31.89389,"lng":117.4754},{"p":"安徽","a":"明光","z":"239400","lat":32.78302,"lng":117.99551},{"p":"安徽","a":"定远","z":"233200","lat":32.53705,"lng":117.70447},{"p":"安徽","a":"来安","z":"239200","lat":32.45845,"lng":118.44241},{"p":"安徽","a":"天长","z":"239300","lat":32.67341,"lng":119.01139},{"p":"安徽","a":"凤阳","z":"233100","lat":32.88098,"lng":117.53859},{"p":"安徽","a":"全椒","z":"239500","lat":32.09194,"lng":118.28058},{"p":"安徽","a":"滁州","z":"239000","lat":32.26127,"lng":118.33941},{"p":"安徽","a":"合肥","z":"230000","lat":31.82658,"lng":117.23344},{"p":"安徽","a":"石台","z":"245100","lat":30.21653,"lng":117.49239},{"p":"安徽","a":"东至","z":"247200","lat":30.11653,"lng":117.03448},{"p":"安徽","a":"青阳","z":"242800","lat":30.64563,"lng":117.85343},{"p":"安徽","a":"贵池","z":"247100","lat":30.69386,"lng":117.57449},{"p":"安徽","a":"含山","z":"238100","lat":31.74086,"lng":118.10746},{"p":"安徽","a":"和县","z":"238200","lat":31.74824,"lng":118.35951},{"p":"安徽","a":"庐江","z":"231500","lat":31.26133,"lng":117.29358},{"p":"安徽","a":"无为","z":"238300","lat":31.30884,"lng":117.90858},{"p":"安徽","a":"巢湖","z":"238000","lat":31.629,"lng":117.89558},{"p":"安徽","a":"金寨","z":"237300","lat":31.73346,"lng":115.94044},{"p":"安徽","a":"霍山","z":"237200","lat":31.39857,"lng":116.33958},{"p":"安徽","a":"霍邱","z":"237400","lat":32.35934,"lng":116.28439},{"p":"浙江","a":"衢州","z":"324000","lat":28.97555,"lng":118.8666},{"p":"浙江","a":"江山","z":"324100","lat":28.74287,"lng":118.63358},{"p":"浙江","a":"常山","z":"324200","lat":28.907,"lng":118.51756},{"p":"浙江","a":"开化","z":"324300","lat":29.14319,"lng":118.42146},{"p":"浙江","a":"龙游","z":"324400","lat":29.03449,"lng":119.17842},{"p":"浙江","a":"杭州","z":"310000","lat":30.25308,"lng":120.21551},{"p":"浙江","a":"余杭","z":"311100","lat":30.42474,"lng":120.30659},{"p":"浙江","a":"富阳","z":"311400","lat":30.05472,"lng":119.96656},{"p":"浙江","a":"淳安","z":"311700","lat":29.61495,"lng":119.04839},{"p":"浙江","a":"建德","z":"311600","lat":29.48115,"lng":119.2874},{"p":"浙江","a":"桐庐","z":"311500","lat":29.79858,"lng":119.6976},{"p":"浙江","a":"临安","z":"311300","lat":30.23981,"lng":119.73152},{"p":"浙江","a":"萧山","z":"311200","lat":30.18751,"lng":120.27047},{"p":"浙江","a":"湖州","z":"313000","lat":30.89896,"lng":120.09452},{"p":"浙江","a":"德清","z":"313200","lat":30.54863,"lng":119.98346},{"p":"浙江","a":"安吉","z":"313300","lat":30.64442,"lng":119.68656},{"p":"浙江","a":"长兴","z":"313100","lat":31.03258,"lng":119.9175},{"p":"浙江","a":"嘉兴","z":"314000","lat":30.75097,"lng":120.76355},{"p":"浙江","a":"桐乡","z":"314500","lat":30.63631,"lng":120.57154},{"p":"浙江","a":"嘉善","z":"314100","lat":30.83712,"lng":120.93251},{"p":"浙江","a":"海盐","z":"314300","lat":30.53187,"lng":120.95245},{"p":"浙江","a":"平湖","z":"314200","lat":30.68224,"lng":121.02258},{"p":"浙江","a":"海宁","z":"314400","lat":30.51792,"lng":120.68657},{"p":"浙江","a":"宁波","z":"315000","lat":29.86603,"lng":121.62857},{"p":"浙江","a":"镇海","z":"315200","lat":29.95488,"lng":121.72252},{"p":"浙江","a":"余姚","z":"315400","lat":30.04273,"lng":121.16059},{"p":"浙江","a":"慈溪","z":"315300","lat":30.17526,"lng":121.2726},{"p":"浙江","a":"鄞县","z":"315100","lat":29.29432,"lng":120.4336},{"p":"浙江","a":"奉化","z":"315500","lat":29.66115,"lng":121.41353},{"p":"浙江","a":"宁海","z":"315600","lat":29.29432,"lng":121.43643},{"p":"浙江","a":"象山","z":"315700","lat":29.48227,"lng":121.87556},{"p":"浙江","a":"绍兴","z":"312000","lat":30.03637,"lng":120.58548},{"p":"浙江","a":"绍兴县","z":"312300","lat":30.03637,"lng":120.58548},{"p":"浙江","a":"嵊县","z":"312400","lat":29.29432,"lng":120.4336},{"p":"浙江","a":"新昌","z":"312500","lat":29.50554,"lng":120.91057},{"p":"浙江","a":"诸暨","z":"311800","lat":29.71493,"lng":120.25341},{"p":"浙江","a":"台州","z":"317000","lat":28.66219,"lng":121.42743},{"p":"浙江","a":"黄岩","z":"317400","lat":28.65533,"lng":121.26857},{"p":"浙江","a":"椒江","z":"317700","lat":28.67926,"lng":121.44941},{"p":"浙江","a":"温岭","z":"317500","lat":28.37766,"lng":121.39259},{"p":"浙江","a":"玉环","z":"317600","lat":28.14186,"lng":121.23851},{"p":"浙江","a":"仙居","z":"317300","lat":28.85323,"lng":120.73544},{"p":"浙江","a":"天台","z":"317200","lat":29.14951,"lng":121.01355},{"p":"浙江","a":"三门","z":"317100","lat":29.11036,"lng":121.40255},{"p":"浙江","a":"温州","z":"325000","lat":28.00109,"lng":120.70648},{"p":"浙江","a":"永嘉","z":"325100","lat":28.15645,"lng":120.68852},{"p":"浙江","a":"乐清","z":"325600","lat":28.11818,"lng":120.9925},{"p":"浙江","a":"洞头","z":"325700","lat":27.84187,"lng":121.16355},{"p":"浙江","a":"瑞安","z":"325200","lat":27.78395,"lng":120.66158},{"p":"浙江","a":"平阳","z":"325400","lat":27.66772,"lng":120.57252},{"p":"浙江","a":"苍南","z":"325800","lat":27.52307,"lng":120.4336},{"p":"浙江","a":"泰顺","z":"325500","lat":27.56217,"lng":119.72354},{"p":"浙江","a":"文成","z":"325300","lat":27.79322,"lng":120.09749},{"p":"浙江","a":"丽水","z":"323000","lat":28.47328,"lng":119.92957},{"p":"浙江","a":"缙云","z":"321400","lat":28.66521,"lng":120.09748},{"p":"浙江","a":"青田","z":"323900","lat":28.14549,"lng":120.29657},{"p":"浙江","a":"云和","z":"323600","lat":28.12147,"lng":119.5796},{"p":"浙江","a":"庆元","z":"323800","lat":27.62543,"lng":119.06949},{"p":"浙江","a":"龙泉","z":"323700","lat":28.08051,"lng":119.14844},{"p":"浙江","a":"遂昌","z":"323300","lat":28.59845,"lng":119.28244},{"p":"浙江","a":"松阳","z":"323400","lat":28.45506,"lng":119.48854},{"p":"浙江","a":"景宁","z":"323500","lat":29.29432,"lng":120.4336},{"p":"浙江","a":"金华","z":"321000","lat":29.08464,"lng":119.65344},{"p":"浙江","a":"义乌","z":"322000","lat":29.31115,"lng":120.08158},{"p":"浙江","a":"东阳","z":"322100","lat":29.29586,"lng":120.24842},{"p":"浙江","a":"浦江","z":"322200","lat":29.45869,"lng":119.89844},{"p":"浙江","a":"永康","z":"321300","lat":28.8942,"lng":120.05455},{"p":"浙江","a":"武义","z":"321200","lat":28.89824,"lng":119.82257},{"p":"浙江","a":"兰溪","z":"321100","lat":29.21404,"lng":119.4666},{"p":"浙江","a":"磐安","z":"322300","lat":29.0601,"lng":120.45651},{"p":"浙江","a":"舟山","z":"316000","lat":29.99091,"lng":122.21356},{"p":"浙江","a":"岱山","z":"316200","lat":30.26966,"lng":122.2326},{"p":"上海","a":"嵊泗","z":"202450","lat":31.23593,"lng":121.48054},{"p":"浙江","a":"普陀","z":"316100","lat":29.97684,"lng":122.33154},{"p":"福建","a":"福州","z":"350000","lat":26.08043,"lng":119.30347},{"p":"福建","a":"闽候","z":"350100","lat":25.94814,"lng":118.15856},{"p":"福建","a":"连江","z":"350500","lat":26.20358,"lng":119.54648},{"p":"福建","a":"长乐","z":"350200","lat":25.96926,"lng":119.52944},{"p":"福建","a":"福清","z":"350300","lat":25.72634,"lng":119.39047},{"p":"福建","a":"平潭","z":"350400","lat":25.5047,"lng":119.7965},{"p":"福建","a":"永泰","z":"350700","lat":25.87279,"lng":118.93843},{"p":"福建","a":"闽清","z":"350800","lat":26.22685,"lng":118.86958},{"p":"福建","a":"罗源","z":"350600","lat":26.4955,"lng":119.55648},{"p":"福建","a":"厦门","z":"361000","lat":24.48541,"lng":118.09644},{"p":"福建","a":"同安","z":"361100","lat":24.72911,"lng":118.15856},{"p":"福建","a":"宁德","z":"352100","lat":26.67224,"lng":119.55451},{"p":"福建","a":"福安","z":"355000","lat":27.09432,"lng":119.65441},{"p":"福建","a":"柘荣","z":"355300","lat":27.23996,"lng":119.90746},{"p":"福建","a":"福鼎","z":"355200","lat":27.33052,"lng":120.22345},{"p":"福建","a":"霞浦","z":"355100","lat":26.89135,"lng":120.01143},{"p":"福建","a":"寿宁","z":"355500","lat":27.46665,"lng":119.51143},{"p":"福建","a":"古田","z":"352200","lat":26.58326,"lng":118.75258},{"p":"福建","a":"屏南","z":"352300","lat":26.91426,"lng":118.9926},{"p":"福建","a":"周宁","z":"355400","lat":27.11024,"lng":119.34557},{"p":"福建","a":"莆田","z":"351100","lat":25.45987,"lng":119.01452},{"p":"福建","a":"仙游","z":"351200","lat":25.36829,"lng":118.69845},{"p":"福建","a":"泉州","z":"362000","lat":24.87995,"lng":118.68245},{"p":"福建","a":"晋江","z":"362200","lat":24.78782,"lng":118.55843},{"p":"福建","a":"南安","z":"362300","lat":24.96636,"lng":118.39257},{"p":"福建","a":"安溪","z":"362400","lat":25.06176,"lng":118.19243},{"p":"福建","a":"永春","z":"362600","lat":25.32797,"lng":118.30049},{"p":"福建","a":"德化","z":"362500","lat":25.49731,"lng":118.24755},{"p":"福建","a":"惠安","z":"362100","lat":25.03695,"lng":118.80342},{"p":"福建","a":"石狮","z":"362700","lat":24.73767,"lng":118.65452},{"p":"福建","a":"漳州","z":"363000","lat":24.51893,"lng":117.65358},{"p":"福建","a":"南靖","z":"363600","lat":24.52085,"lng":117.36345},{"p":"福建","a":"华安","z":"363800","lat":25.01007,"lng":117.54059},{"p":"福建","a":"长泰","z":"363900","lat":24.63124,"lng":117.76555},{"p":"福建","a":"龙海","z":"363100","lat":24.45294,"lng":117.82445},{"p":"福建","a":"漳浦","z":"363200","lat":24.12346,"lng":117.62044},{"p":"福建","a":"云霄","z":"363300","lat":23.96407,"lng":117.34645},{"p":"福建","a":"东山","z":"363400","lat":23.70689,"lng":117.43656},{"p":"福建","a":"诏安","z":"363500","lat":23.71705,"lng":117.18256},{"p":"福建","a":"平和","z":"363700","lat":24.36837,"lng":117.32255},{"p":"福建","a":"龙岩","z":"364000","lat":25.08122,"lng":117.02345},{"p":"福建","a":"漳平","z":"364400","lat":25.29574,"lng":117.42656},{"p":"福建","a":"永定","z":"364100","lat":24.73011,"lng":116.7385},{"p":"福建","a":"上杭","z":"364200","lat":25.05557,"lng":116.42644},{"p":"福建","a":"武平","z":"364300","lat":25.10086,"lng":116.10759},{"p":"福建","a":"长汀","z":"366300","lat":25.83918,"lng":116.36357},{"p":"福建","a":"连城","z":"366200","lat":25.71634,"lng":116.76045},{"p":"福建","a":"三明","z":"365000","lat":26.26974,"lng":117.64552},{"p":"福建","a":"沙县","z":"365500","lat":26.40281,"lng":117.79856},{"p":"福建","a":"尤溪","z":"365100","lat":26.17622,"lng":118.19744},{"p":"福建","a":"大田","z":"366100","lat":25.69893,"lng":117.85344},{"p":"福建","a":"永安","z":"366000","lat":25.94814,"lng":117.37144},{"p":"福建","a":"清流","z":"365300","lat":26.18336,"lng":116.82359},{"p":"福建","a":"宁化","z":"365400","lat":26.26796,"lng":116.66043},{"p":"福建","a":"明溪","z":"365200","lat":26.36185,"lng":117.20852},{"p":"福建","a":"建宁","z":"354500","lat":26.83682,"lng":116.85251},{"p":"福建","a":"泰宁","z":"354400","lat":26.90566,"lng":117.1826},{"p":"福建","a":"将乐","z":"353300","lat":26.73521,"lng":117.47741},{"p":"福建","a":"南平","z":"353000","lat":26.64777,"lng":118.18437},{"p":"福建","a":"建瓯","z":"353100","lat":27.02896,"lng":118.31146},{"p":"福建","a":"顺昌","z":"353200","lat":26.7991,"lng":117.81652},{"p":"福建","a":"建阳","z":"354200","lat":27.3375,"lng":118.12753},{"p":"福建","a":"邵武","z":"354000","lat":27.34647,"lng":117.49942},{"p":"福建","a":"浦城","z":"353400","lat":27.92339,"lng":118.54744},{"p":"福建","a":"松溪","z":"353500","lat":27.53255,"lng":118.79145},{"p":"福建","a":"政和","z":"353600","lat":27.37175,"lng":118.86359},{"p":"福建","a":"光泽","z":"354100","lat":27.54727,"lng":117.34048},{"p":"福建","a":"武夷山","z":"354300","lat":27.76255,"lng":118.04158},{"p":"湖南","a":"岳阳","z":"414000","lat":29.15027,"lng":113.12254},{"p":"湖南","a":"岳阳县","z":"414100","lat":29.15027,"lng":113.12254},{"p":"湖南","a":"湘阴","z":"410500","lat":28.67668,"lng":112.88952},{"p":"湖南","a":"华容","z":"414200","lat":29.53629,"lng":112.54746},{"p":"湖南","a":"临湘","z":"414300","lat":29.4828,"lng":113.45656},{"p":"湖南","a":"平江","z":"410400","lat":28.70756,"lng":113.5876},{"p":"湖南","a":"汨罗","z":"414400","lat":28.81245,"lng":113.07349},{"p":"湖南","a":"长沙","z":"410000","lat":28.25182,"lng":113.08756},{"p":"湖南","a":"长沙县","z":"410100","lat":28.25182,"lng":113.08756},{"p":"湖南","a":"宁乡","z":"410600","lat":28.2841,"lng":112.55841},{"p":"湖南","a":"望城","z":"410200","lat":28.3674,"lng":112.82447},{"p":"湖南","a":"浏阳","z":"410300","lat":28.16983,"lng":113.6494},{"p":"湖南","a":"湘潭","z":"411100","lat":27.78498,"lng":112.95751},{"p":"湖南","a":"湘潭县","z":"411200","lat":27.78498,"lng":112.95751},{"p":"湖南","a":"韶山","z":"411300","lat":27.92104,"lng":112.5335},{"p":"湖南","a":"湘乡","z":"411400","lat":27.74019,"lng":112.54149},{"p":"湖南","a":"株洲","z":"412000","lat":27.83357,"lng":113.14047},{"p":"湖南","a":"株洲县","z":"412100","lat":27.83357,"lng":113.14047},{"p":"湖南","a":"攸县","z":"412300","lat":27.00577,"lng":113.35158},{"p":"湖南","a":"茶陵","z":"412400","lat":26.78359,"lng":113.54547},{"p":"湖南","a":"醴陵","z":"412200","lat":27.65233,"lng":113.50348},{"p":"湖南","a":"炎陵","z":"412500","lat":26.49606,"lng":113.77942},{"p":"湖南","a":"衡阳","z":"421000","lat":26.97529,"lng":112.37755},{"p":"湖南","a":"衡阳县","z":"421200","lat":26.97529,"lng":112.37755},{"p":"湖南","a":"耒阳","z":"421800","lat":26.42807,"lng":112.8666},{"p":"湖南","a":"常宁","z":"421500","lat":26.42672,"lng":112.40556},{"p":"湖南","a":"衡南","z":"421100","lat":26.74453,"lng":112.6844},{"p":"湖南","a":"衡东","z":"421400","lat":27.08704,"lng":112.9595},{"p":"湖南","a":"衡山","z":"421300","lat":27.236,"lng":112.87556},{"p":"湖南","a":"祁东","z":"421600","lat":26.806,"lng":112.09645},{"p":"湖南","a":"郴州","z":"423000","lat":25.77668,"lng":113.02146},{"p":"湖南","a":"资兴","z":"423400","lat":25.98187,"lng":113.24256},{"p":"湖南","a":"桂东","z":"423500","lat":26.08317,"lng":113.95159},{"p":"湖南","a":"汝城","z":"424100","lat":25.55606,"lng":113.69154},{"p":"湖南","a":"临武","z":"424300","lat":25.28253,"lng":112.57041},{"p":"湖南","a":"嘉禾","z":"424500","lat":25.59342,"lng":112.37558},{"p":"湖南","a":"安仁","z":"423600","lat":26.71568,"lng":113.27542},{"p":"湖南","a":"桂阳","z":"424400","lat":25.75978,"lng":112.74056},{"p":"湖南","a":"永兴","z":"423300","lat":26.13297,"lng":113.12253},{"p":"湖南","a":"宜章","z":"424200","lat":25.40571,"lng":112.95548},{"p":"湖南","a":"常德","z":"415100","lat":29.03775,"lng":111.70545},{"p":"湖南","a":"桃源","z":"425700","lat":28.90869,"lng":111.49541},{"p":"湖南","a":"汉寿","z":"415900","lat":28.91229,"lng":111.97641},{"p":"湖南","a":"石门","z":"415300","lat":29.59037,"lng":111.38645},{"p":"湖南","a":"澧县","z":"425500","lat":29.63895,"lng":111.76553},{"p":"湖南","a":"津市","z":"415400","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"安乡","z":"415600","lat":29.41732,"lng":112.17751},{"p":"湖南","a":"临澧","z":"415200","lat":29.44654,"lng":111.65359},{"p":"湖南","a":"益阳","z":"413000","lat":28.55971,"lng":112.36152},{"p":"湖南","a":"桃江","z":"413400","lat":28.52387,"lng":112.16254},{"p":"湖南","a":"安化","z":"413500","lat":28.38005,"lng":111.21949},{"p":"湖南","a":"南县","z":"413200","lat":29.36707,"lng":112.40254},{"p":"湖南","a":"沅江","z":"413100","lat":28.85023,"lng":112.36053},{"p":"湖南","a":"娄底","z":"417000","lat":27.70321,"lng":112.0015},{"p":"湖南","a":"双峰","z":"411500","lat":27.46298,"lng":112.18146},{"p":"湖南","a":"冷水江","z":"417500","lat":27.69206,"lng":111.44154},{"p":"湖南","a":"新化","z":"417600","lat":27.73267,"lng":111.33452},{"p":"湖南","a":"涟源","z":"417100","lat":27.69817,"lng":111.67056},{"p":"湖南","a":"邵阳","z":"422000","lat":26.99653,"lng":111.28051},{"p":"湖南","a":"邵阳县","z":"422100","lat":26.99653,"lng":111.28051},{"p":"湖南","a":"新宁","z":"422700","lat":26.43972,"lng":110.86349},{"p":"湖南","a":"城步","z":"422500","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"新邵","z":"422900","lat":27.32713,"lng":111.46445},{"p":"湖南","a":"绥宁","z":"422600","lat":26.58842,"lng":110.16242},{"p":"湖南","a":"武冈","z":"422400","lat":26.7329,"lng":110.63841},{"p":"湖南","a":"洞口","z":"422300","lat":27.06598,"lng":110.58258},{"p":"湖南","a":"邵东","z":"422800","lat":27.26451,"lng":111.75049},{"p":"湖南","a":"隆回","z":"422200","lat":27.11995,"lng":111.03951},{"p":"湖南","a":"吉首","z":"416000","lat":28.26749,"lng":109.70445},{"p":"湖南","a":"凤凰","z":"416200","lat":27.95385,"lng":109.60553},{"p":"湖南","a":"龙山","z":"416800","lat":29.46412,"lng":109.45042},{"p":"湖南","a":"永顺","z":"416700","lat":28.98577,"lng":109.86359},{"p":"湖南","a":"保靖","z":"416500","lat":28.70597,"lng":109.66647},{"p":"湖南","a":"花垣","z":"416400","lat":28.57791,"lng":109.48856},{"p":"湖南","a":"古丈","z":"416300","lat":28.62308,"lng":109.95751},{"p":"湖南","a":"泸溪","z":"416100","lat":28.22187,"lng":110.2266},{"p":"湖南","a":"张家界","z":"416600","lat":29.12282,"lng":110.48553},{"p":"湖南","a":"桑植","z":"416900","lat":29.40592,"lng":110.17041},{"p":"湖南","a":"慈利","z":"415800","lat":29.43599,"lng":111.14547},{"p":"湖南","a":"怀化","z":"418000","lat":27.57516,"lng":110.00851},{"p":"湖南","a":"麻阳","z":"419400","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"芷江","z":"419100","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"黔阳","z":"418100","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"溆浦","z":"419300","lat":27.91396,"lng":110.60155},{"p":"湖南","a":"通道","z":"418500","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"靖州","z":"418400","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"会同","z":"418300","lat":26.89338,"lng":109.74159},{"p":"湖南","a":"新晃","z":"419200","lat":27.70321,"lng":112.16254},{"p":"湖南","a":"辰溪","z":"419500","lat":28.01261,"lng":110.19049},{"p":"湖南","a":"沅陵","z":"419600","lat":28.45902,"lng":110.40043},{"p":"湖南","a":"洪江","z":"418200","lat":27.21508,"lng":109.84351},{"p":"湖南","a":"永州","z":"425000","lat":26.42586,"lng":111.61946},{"p":"湖南","a":"东安","z":"425900","lat":26.39829,"lng":111.32354},{"p":"湖南","a":"祁阳","z":"421700","lat":26.58643,"lng":111.84742},{"p":"湖南","a":"宁远","z":"425600","lat":25.57705,"lng":111.95245},{"p":"湖南","a":"蓝山","z":"425800","lat":25.37593,"lng":112.20343},{"p":"湖南","a":"江永","z":"425400","lat":25.27972,"lng":111.35044},{"p":"湖南","a":"道县","z":"425300","lat":25.53253,"lng":111.6074},{"p":"湖南","a":"双牌","z":"425200","lat":25.96717,"lng":111.66759},{"p":"广东","a":"广州","z":"510000","lat":23.13534,"lng":113.27143},{"p":"广东","a":"番禺","z":"511400","lat":22.94383,"lng":113.39047},{"p":"广东","a":"花县","z":"510800","lat":23.411161504875746,"lng":113.22657580629208},{"p":"广东","a":"从化","z":"510900","lat":23.55399,"lng":113.59359},{"p":"广东","a":"增城","z":"511300","lat":23.26659,"lng":113.81755},{"p":"广东","a":"汕尾","z":"516600","lat":22.79126,"lng":115.38155},{"p":"广东","a":"海丰","z":"516400","lat":22.97274,"lng":115.32944},{"p":"广东","a":"陆河","z":"516700","lat":23.30768,"lng":115.66648},{"p":"广东","a":"陆丰","z":"516500","lat":22.92364,"lng":115.65849},{"p":"广东","a":"潮阳","z":"515100","lat":23.27085,"lng":116.60851},{"p":"广东","a":"阳江","z":"529500","lat":21.86434,"lng":111.98849},{"p":"广东","a":"阳春","z":"529600","lat":22.17601,"lng":111.79754},{"p":"广东","a":"阳西","z":"529800","lat":21.7587,"lng":111.62448},{"p":"广东","a":"揭阳","z":"515500","lat":23.55574,"lng":116.37851},{"p":"广东","a":"惠来","z":"515200","lat":23.03965,"lng":116.30144},{"p":"广东","a":"揭西","z":"515400","lat":23.4373,"lng":115.84856},{"p":"广东","a":"普宁","z":"515300","lat":23.30363,"lng":116.17245},{"p":"广东","a":"茂名","z":"525000","lat":21.66906,"lng":110.93154},{"p":"广东","a":"化州","z":"525100","lat":21.67023,"lng":110.64643},{"p":"广东","a":"高州","z":"525200","lat":21.92405,"lng":110.85947},{"p":"广东","a":"信宜","z":"525300","lat":22.36009,"lng":110.95358},{"p":"广东","a":"电白","z":"525400","lat":21.52035,"lng":111.02047},{"p":"广东","a":"江门","z":"529000","lat":22.5846,"lng":113.08856},{"p":"广东","a":"台山","z":"529200","lat":22.25792,"lng":112.80044},{"p":"广东","a":"开平","z":"529300","lat":22.3825,"lng":112.70446},{"p":"广东","a":"恩平","z":"529400","lat":22.18904,"lng":112.31144},{"p":"广东","a":"新会","z":"529100","lat":22.46511,"lng":113.03845},{"p":"广东","a":"鹤山","z":"529700","lat":22.77117,"lng":112.97053},{"p":"广东","a":"韶关","z":"512000","lat":24.81588,"lng":113.60353},{"p":"广东","a":"曲江","z":"512100","lat":24.68841,"lng":113.6115},{"p":"广东","a":"翁源","z":"512600","lat":24.35659,"lng":114.13643},{"p":"广东","a":"新丰","z":"511100","lat":24.06555,"lng":114.21351},{"p":"广东","a":"始兴","z":"512500","lat":24.95856,"lng":114.06857},{"p":"广东","a":"仁化","z":"512300","lat":25.09229,"lng":113.75544},{"p":"广东","a":"南雄","z":"512400","lat":25.12353,"lng":114.31858},{"p":"广东","a":"乳源","z":"512700","lat":23.16192,"lng":113.53844},{"p":"广东","a":"乐昌","z":"512200","lat":25.13559,"lng":113.35458},{"p":"广东","a":"惠州","z":"516000","lat":23.11636,"lng":114.42356},{"p":"广东","a":"惠东","z":"526300","lat":22.99144,"lng":114.72643},{"p":"广东","a":"惠阳","z":"516200","lat":22.79472,"lng":114.46346},{"p":"广东","a":"博罗","z":"516100","lat":23.17881,"lng":114.29657},{"p":"广东","a":"龙门","z":"511200","lat":23.73384,"lng":114.26143},{"p":"广东","a":"梅州","z":"514000","lat":24.29418,"lng":116.12954},{"p":"广东","a":"蕉岭","z":"514100","lat":24.66499,"lng":116.17744},{"p":"广东","a":"大埔","z":"514200","lat":24.35346,"lng":116.70156},{"p":"广东","a":"丰顺","z":"514300","lat":23.74574,"lng":116.18845},{"p":"广东","a":"五华","z":"514400","lat":23.93841,"lng":115.78249},{"p":"广东","a":"兴宁","z":"514500","lat":24.14229,"lng":115.73758},{"p":"广东","a":"平远","z":"514600","lat":24.57241,"lng":115.89748},{"p":"广东","a":"汕头","z":"515000","lat":23.35909,"lng":116.68853},{"p":"广东","a":"澄海","z":"515800","lat":23.47234,"lng":116.76243},{"p":"广东","a":"南澳","z":"515900","lat":23.42781,"lng":117.0305},{"p":"广东","a":"深圳","z":"518000","lat":22.54846,"lng":114.06455},{"p":"广东","a":"宝安","z":"518100","lat":22.56003,"lng":113.89043},{"p":"广东","a":"珠海","z":"519000","lat":22.27656,"lng":113.58255},{"p":"广东","a":"斗门","z":"519100","lat":22.21552,"lng":113.30347},{"p":"广东","a":"佛山","z":"528000","lat":23.02776,"lng":113.12851},{"p":"广东","a":"南海","z":"528200","lat":23.03501,"lng":113.14945},{"p":"广东","a":"高明","z":"528500","lat":22.90635,"lng":112.89947},{"p":"广东","a":"三水","z":"528100","lat":23.16192,"lng":112.90347},{"p":"广东","a":"肇庆","z":"526000","lat":23.05289,"lng":112.47149},{"p":"广东","a":"高要","z":"526100","lat":23.0319,"lng":112.46445},{"p":"广东","a":"四会","z":"526200","lat":23.33238,"lng":112.74058},{"p":"广东","a":"怀集","z":"526400","lat":23.91784,"lng":112.19147},{"p":"广东","a":"封开","z":"526500","lat":23.42977,"lng":111.51853},{"p":"广东","a":"德庆","z":"526600","lat":23.15137,"lng":111.79155},{"p":"广东","a":"湛江","z":"524000","lat":21.27672,"lng":110.36555},{"p":"广东","a":"遂溪","z":"524300","lat":21.3831,"lng":110.25652},{"p":"广东","a":"廉江","z":"524400","lat":21.61582,"lng":110.29245},{"p":"广东","a":"吴川","z":"524500","lat":21.44726,"lng":110.78645},{"p":"广东","a":"徐闻","z":"524100","lat":20.33172,"lng":110.18247},{"p":"广东","a":"雷州","z":"524200","lat":20.91988,"lng":110.10258},{"p":"广东","a":"中山","z":"528400","lat":22.52231,"lng":113.39942},{"p":"广东","a":"河源","z":"517000","lat":23.74968,"lng":114.70745},{"p":"广东","a":"连平","z":"517100","lat":24.37581,"lng":114.49544},{"p":"广东","a":"和平","z":"517200","lat":24.44825,"lng":114.94545},{"p":"广东","a":"龙川","z":"517300","lat":24.10585,"lng":115.26656},{"p":"广东","a":"紫金","z":"517400","lat":23.64143,"lng":115.19045},{"p":"广东","a":"清远","z":"511500","lat":23.68823,"lng":113.06247},{"p":"广东","a":"佛冈","z":"511600","lat":23.88548,"lng":113.53844},{"p":"广东","a":"英德","z":"513000","lat":24.19194,"lng":113.42144},{"p":"广东","a":"连山","z":"513200","lat":23.16192,"lng":113.53844},{"p":"广东","a":"阳山","z":"513100","lat":24.47094,"lng":112.64752},{"p":"广东","a":"连南","z":"513300","lat":23.16192,"lng":113.53844},{"p":"广东","a":"连州","z":"513400","lat":24.78647,"lng":112.38357},{"p":"广东","a":"顺德","z":"528300","lat":22.81045,"lng":113.30045},{"p":"广东","a":"云浮","z":"527300","lat":22.92091,"lng":112.05151},{"p":"广东","a":"罗定","z":"527200","lat":22.7743,"lng":111.57648},{"p":"广东","a":"郁南","z":"527100","lat":23.24017,"lng":111.54155},{"p":"广东","a":"新兴","z":"527400","lat":22.70189,"lng":112.2315},{"p":"广东","a":"潮州","z":"515600","lat":23.66262,"lng":116.62947},{"p":"广东","a":"饶平","z":"515700","lat":23.67035,"lng":117.01045},{"p":"广东","a":"东莞","z":"511700","lat":23.02731,"lng":113.75842},{"p":"广西","a":"防城港","z":"535700","lat":21.69301,"lng":108.36042},{"p":"广西","a":"上思","z":"535500","lat":22.15991,"lng":107.99044},{"p":"广西","a":"南宁","z":"530000","lat":22.82261,"lng":108.37345},{"p":"广西","a":"上林","z":"530500","lat":23.43852,"lng":108.61145},{"p":"广西","a":"凭祥","z":"532600","lat":22.10015,"lng":106.77352},{"p":"广西","a":"邕宁","z":"530200","lat":22.7646,"lng":108.49342},{"p":"广西","a":"崇左","z":"532200","lat":22.38312,"lng":107.37152},{"p":"广西","a":"宁明","z":"532500","lat":22.14588,"lng":107.08352},{"p":"广西","a":"武鸣","z":"530100","lat":23.16452,"lng":108.28152},{"p":"广西","a":"马山","z":"530600","lat":23.71388,"lng":108.18356},{"p":"广西","a":"龙州","z":"532400","lat":22.3483,"lng":106.86058},{"p":"广西","a":"宾阳","z":"530400","lat":23.2237,"lng":108.8165},{"p":"广西","a":"大新","z":"532300","lat":22.83623,"lng":107.20756},{"p":"广西","a":"天等","z":"532800","lat":23.08751,"lng":107.14947},{"p":"广西","a":"横县","z":"530300","lat":22.68557,"lng":109.26757},{"p":"广西","a":"隆安","z":"532700","lat":23.17159,"lng":107.70257},{"p":"广西","a":"扶绥","z":"532100","lat":22.6411,"lng":107.91047},{"p":"广西","a":"柳州","z":"545000","lat":24.33196,"lng":109.43442},{"p":"广西","a":"柳江","z":"545100","lat":24.26081,"lng":109.33244},{"p":"广西","a":"鹿寨","z":"545600","lat":24.47862,"lng":109.75755},{"p":"广西","a":"柳城","z":"545200","lat":24.65637,"lng":109.25156},{"p":"广西","a":"三江","z":"545500","lat":23.60313,"lng":109.21344},{"p":"广西","a":"融安","z":"545400","lat":25.23051,"lng":109.40456},{"p":"广西","a":"融冰","z":"545300","lat":23.60313,"lng":109.21344},{"p":"广西","a":"金秀","z":"545700","lat":23.60313,"lng":109.21344},{"p":"广西","a":"合山","z":"546500","lat":23.81226,"lng":108.89257},{"p":"广西","a":"忻城","z":"546200","lat":24.07189,"lng":108.67256},{"p":"广西","a":"来宾","z":"546100","lat":23.75655,"lng":109.22746},{"p":"广西","a":"武宣","z":"545900","lat":23.6004,"lng":109.66944},{"p":"广西","a":"象州","z":"545800","lat":23.97968,"lng":109.71146},{"p":"广西","a":"桂林","z":"541000","lat":25.24289,"lng":110.20355},{"p":"广西","a":"阳朔","z":"541900","lat":24.78452,"lng":110.50348},{"p":"广西","a":"临桂","z":"541100","lat":25.2443,"lng":110.21859},{"p":"广西","a":"荔浦","z":"546600","lat":24.49412,"lng":110.40144},{"p":"广西","a":"灌阳","z":"541600","lat":25.49512,"lng":111.16755},{"p":"广西","a":"平乐","z":"542400","lat":24.63963,"lng":110.64945},{"p":"广西","a":"兴安","z":"541300","lat":25.61757,"lng":110.67852},{"p":"广西","a":"灵川","z":"541200","lat":25.41555,"lng":110.33254},{"p":"广西","a":"全州","z":"541500","lat":25.93434,"lng":111.07957},{"p":"广西","a":"永福","z":"541800","lat":24.98558,"lng":109.98959},{"p":"广西","a":"龙胜","z":"541700","lat":23.60313,"lng":109.21344},{"p":"广西","a":"恭城","z":"542500","lat":23.60313,"lng":109.21344},{"p":"广西","a":"资源","z":"541400","lat":26.04857,"lng":110.65844},{"p":"广西","a":"梧州","z":"543000","lat":23.48275,"lng":111.28552},{"p":"广西","a":"苍梧","z":"543100","lat":23.846,"lng":111.55555},{"p":"广西","a":"藤县","z":"543300","lat":23.38101,"lng":110.9215},{"p":"广西","a":"岑溪","z":"543200","lat":22.92462,"lng":111.00143},{"p":"广西","a":"昭平","z":"546800","lat":24.17511,"lng":110.81757},{"p":"广西","a":"贺县","z":"542800","lat":23.60313,"lng":109.21344},{"p":"广西","a":"蒙山","z":"546700","lat":24.20002,"lng":110.53142},{"p":"广西","a":"钟山","z":"542600","lat":24.53167,"lng":111.30959},{"p":"广西","a":"富川","z":"542700","lat":23.60313,"lng":109.21344},{"p":"广西","a":"玉林","z":"537000","lat":22.65983,"lng":110.18845},{"p":"广西","a":"容县","z":"537500","lat":22.86367,"lng":110.56453},{"p":"广西","a":"北流","z":"537400","lat":22.71396,"lng":110.36057},{"p":"广西","a":"陆川","z":"537700","lat":22.32722,"lng":110.27046},{"p":"广西","a":"博白","z":"537600","lat":22.27867,"lng":109.98255},{"p":"广西","a":"贵港","z":"537100","lat":23.11745,"lng":109.60552},{"p":"广西","a":"桂平","z":"537200","lat":23.40005,"lng":110.08553},{"p":"广西","a":"平南","z":"537300","lat":23.54551,"lng":110.39845},{"p":"广西","a":"百色","z":"533000","lat":23.90819,"lng":106.62459},{"p":"广西","a":"田林","z":"533300","lat":24.30053,"lng":106.2345},{"p":"广西","a":"隆林","z":"533400","lat":23.60313,"lng":109.21344},{"p":"广西","a":"西林","z":"533500","lat":24.49567,"lng":105.10049},{"p":"广西","a":"凌云","z":"533100","lat":24.35402,"lng":106.56842},{"p":"广西","a":"田阳","z":"533600","lat":23.74201,"lng":106.92141},{"p":"广西","a":"靖西","z":"533800","lat":23.14013,"lng":106.42445},{"p":"广西","a":"田东","z":"531500","lat":23.60313,"lng":107.1325},{"p":"广西","a":"乐业","z":"533200","lat":24.78322,"lng":106.56343},{"p":"广西","a":"平果","z":"531400","lat":23.33492,"lng":107.59657},{"p":"广西","a":"德保","z":"533700","lat":23.32899,"lng":106.62158},{"p":"广西","a":"那坡","z":"533900","lat":23.39379,"lng":105.83942},{"p":"广西","a":"钦州","z":"535000","lat":21.98659,"lng":108.66058},{"p":"广西","a":"灵山","z":"535400","lat":22.42241,"lng":109.29748},{"p":"广西","a":"浦北","z":"535300","lat":22.27782,"lng":109.56342},{"p":"广西","a":"河池","z":"547000","lat":24.69891,"lng":108.0915},{"p":"广西","a":"宜州","z":"546300","lat":24.49108,"lng":108.64353},{"p":"广西","a":"罗城","z":"546400","lat":23.60313,"lng":109.21344},{"p":"广西","a":"环江","z":"547100","lat":23.60313,"lng":109.21344},{"p":"广西","a":"天峨","z":"547300","lat":25.00566,"lng":107.17846},{"p":"广西","a":"凤山","z":"547600","lat":24.55322,"lng":107.04842},{"p":"广西","a":"东兰","z":"547400","lat":24.51687,"lng":107.3805},{"p":"广西","a":"南丹","z":"547200","lat":24.98185,"lng":107.54748},{"p":"广西","a":"巴马","z":"547500","lat":23.60313,"lng":109.21344},{"p":"广西","a":"都安","z":"530700","lat":23.60313,"lng":109.21344},{"p":"广西","a":"大化","z":"530800","lat":23.60313,"lng":109.21344},{"p":"广西","a":"北海","z":"536000","lat":21.48684,"lng":109.12653},{"p":"广西","a":"合浦","z":"536100","lat":21.66701,"lng":109.21344},{"p":"江西","a":"新余","z":"336500","lat":27.82358,"lng":114.92353},{"p":"江西","a":"分宜","z":"336600","lat":27.82073,"lng":114.69847},{"p":"江西","a":"南昌","z":"330000","lat":28.5516,"lng":115.95046},{"p":"江西","a":"南昌县","z":"330200","lat":28.5516,"lng":115.95046},{"p":"江西","a":"新建","z":"330100","lat":28.69875,"lng":115.82145},{"p":"江西","a":"进贤","z":"331700","lat":28.38276,"lng":116.24854},{"p":"江西","a":"安义","z":"330500","lat":28.85079,"lng":115.55544},{"p":"江西","a":"九江","z":"332000","lat":29.71134,"lng":116.00753},{"p":"江西","a":"九江县","z":"332100","lat":29.71134,"lng":116.00753},{"p":"江西","a":"庐山","z":"332900","lat":29.45454,"lng":116.05143},{"p":"浙江","a":"修水","z":"322400","lat":29.29432,"lng":120.4336},{"p":"江西","a":"湖口","z":"332500","lat":29.73713,"lng":116.25847},{"p":"江西","a":"星子","z":"332800","lat":27.94046,"lng":115.77748},{"p":"江西","a":"瑞昌","z":"333200","lat":29.68195,"lng":115.68743},{"p":"江西","a":"德安","z":"330400","lat":29.31917,"lng":115.76258},{"p":"江西","a":"彭泽","z":"332700","lat":29.90212,"lng":116.55551},{"p":"江西","a":"都昌","z":"332600","lat":29.27897,"lng":116.21055},{"p":"江西","a":"永修","z":"330300","lat":29.02801,"lng":115.81541},{"p":"江西","a":"武宁","z":"332300","lat":29.26235,"lng":115.10744},{"p":"江西","a":"上饶","z":"334000","lat":28.46063,"lng":117.94946},{"p":"江西","a":"上饶县","z":"334100","lat":28.46063,"lng":117.94946},{"p":"江西","a":"玉山","z":"334700","lat":28.68775,"lng":118.25156},{"p":"江西","a":"余干","z":"335100","lat":28.70787,"lng":116.7016},{"p":"江西","a":"弋阳","z":"334400","lat":28.38408,"lng":117.45551},{"p":"江西","a":"波阳","z":"333100","lat":27.94046,"lng":115.77748},{"p":"江西","a":"广丰","z":"334600","lat":28.44262,"lng":118.19742},{"p":"江西","a":"万年","z":"335500","lat":28.70005,"lng":117.0646},{"p":"江西","a":"铅山","z":"334500","lat":28.3215,"lng":117.71642},{"p":"江西","a":"横峰","z":"334300","lat":28.41344,"lng":117.6024},{"p":"江西","a":"德兴","z":"334200","lat":28.95256,"lng":117.58548},{"p":"江西","a":"抚州","z":"344000","lat":27.95489,"lng":116.36454},{"p":"江西","a":"资溪","z":"335300","lat":27.71185,"lng":117.06657},{"p":"江西","a":"广昌","z":"344900","lat":26.84845,"lng":116.34256},{"p":"江西","a":"东乡","z":"331800","lat":28.25398,"lng":116.60954},{"p":"江西","a":"金溪","z":"344800","lat":27.92533,"lng":116.7604},{"p":"江西","a":"崇仁","z":"344200","lat":27.75908,"lng":116.08355},{"p":"江西","a":"临川","z":"344100","lat":27.94046,"lng":116.31849},{"p":"江西","a":"宜黄","z":"344400","lat":27.56056,"lng":116.24254},{"p":"江西","a":"尔安","z":"344300","lat":27.94046,"lng":115.77748},{"p":"江西","a":"南城","z":"344700","lat":27.57624,"lng":116.6434},{"p":"江西","a":"南丰","z":"344500","lat":27.22473,"lng":116.5314},{"p":"江西","a":"黎川","z":"344600","lat":27.28834,"lng":116.91451},{"p":"江西","a":"宜春","z":"336000","lat":27.82086,"lng":114.42356},{"p":"江西","a":"宜丰","z":"336300","lat":28.40037,"lng":114.80952},{"p":"江西","a":"上高","z":"336400","lat":28.23882,"lng":114.93154},{"p":"江西","a":"奉新","z":"330700","lat":28.69403,"lng":115.40655},{"p":"江西","a":"靖安","z":"330600","lat":28.86708,"lng":115.36955},{"p":"江西","a":"高安","z":"330800","lat":28.42286,"lng":115.38257},{"p":"江西","a":"丰城","z":"331100","lat":28.16661,"lng":115.77748},{"p":"江西","a":"樟树","z":"331200","lat":28.06215,"lng":115.55242},{"p":"江西","a":"万载","z":"336100","lat":28.11213,"lng":114.45254},{"p":"江西","a":"铜鼓","z":"336200","lat":28.52708,"lng":114.37741},{"p":"江西","a":"吉安","z":"343000","lat":27.04499,"lng":114.91459},{"p":"江西","a":"吉安县","z":"343100","lat":27.04499,"lng":114.91459},{"p":"江西","a":"新干","z":"331300","lat":27.74608,"lng":115.39359},{"p":"江西","a":"永丰","z":"331500","lat":27.32434,"lng":115.4474},{"p":"江西","a":"吉水","z":"331600","lat":27.23526,"lng":115.14257},{"p":"江西","a":"峡江","z":"331400","lat":27.58823,"lng":115.3224},{"p":"江西","a":"泰和","z":"343700","lat":26.7957,"lng":114.91559},{"p":"江西","a":"万安","z":"343800","lat":26.46407,"lng":114.79258},{"p":"江西","a":"遂川","z":"343900","lat":26.31952,"lng":114.52756},{"p":"江西","a":"宁冈","z":"343500","lat":27.94046,"lng":115.77748},{"p":"江西","a":"永新","z":"343400","lat":26.95154,"lng":114.24941},{"p":"江西","a":"井岗山","z":"343600","lat":27.94046,"lng":115.77748},{"p":"江西","a":"安福","z":"343200","lat":27.39908,"lng":114.62648},{"p":"江西","a":"赣州","z":"341000","lat":25.83518,"lng":114.9405},{"p":"江西","a":"瑞金","z":"342500","lat":25.89167,"lng":116.03342},{"p":"江西","a":"于都","z":"342300","lat":25.95789,"lng":115.4215},{"p":"江西","a":"兴国","z":"342400","lat":26.34388,"lng":115.36955},{"p":"江西","a":"宁都","z":"342800","lat":26.47598,"lng":116.01549},{"p":"江西","a":"石城","z":"342700","lat":26.31897,"lng":116.35259},{"p":"江西","a":"寻乌","z":"342200","lat":24.96945,"lng":115.65352},{"p":"江西","a":"南康","z":"341400","lat":25.66705,"lng":114.77154},{"p":"江西","a":"赣县","z":"341100","lat":27.94046,"lng":115.77748},{"p":"江西","a":"大余","z":"341500","lat":25.40764,"lng":114.36841},{"p":"江西","a":"上犹","z":"341200","lat":25.79052,"lng":114.55855},{"p":"江西","a":"崇义","z":"341300","lat":25.68769,"lng":114.31457},{"p":"江西","a":"信丰","z":"341600","lat":25.39198,"lng":114.92952},{"p":"江西","a":"龙南","z":"341700","lat":24.9166,"lng":114.79655},{"p":"江西","a":"定南","z":"341900","lat":24.78978,"lng":115.03456},{"p":"江西","a":"全南","z":"341800","lat":24.74821,"lng":114.53658},{"p":"江西","a":"安远","z":"342100","lat":25.14274,"lng":115.40056},{"p":"江西","a":"会昌","z":"342600","lat":25.60666,"lng":115.79246},{"p":"江西","a":"景德镇","z":"333000","lat":27.94046,"lng":115.77748},{"p":"江西","a":"乐平","z":"333300","lat":28.98436,"lng":117.15851},{"p":"江西","a":"浮梁","z":"333400","lat":29.35779,"lng":117.22147},{"p":"江西","a":"萍乡","z":"337000","lat":27.62839,"lng":113.8615},{"p":"江西","a":"莲花","z":"337100","lat":27.13346,"lng":113.96854},{"p":"江西","a":"鹰潭","z":"335000","lat":28.26579,"lng":117.07558},{"p":"江西","a":"贵溪","z":"335400","lat":28.29874,"lng":117.2514},{"p":"江西","a":"余江","z":"335200","lat":28.21535,"lng":116.82459},{"p":"四川","a":"成都","z":"610000","lat":30.65582,"lng":104.08153},{"p":"四川","a":"温江","z":"611100","lat":30.68849,"lng":103.86357},{"p":"四川","a":"金堂","z":"610400","lat":30.86836,"lng":104.41844},{"p":"四川","a":"双流","z":"610200","lat":30.5804,"lng":103.93039},{"p":"四川","a":"新津","z":"611400","lat":30.41636,"lng":103.81743},{"p":"四川","a":"蒲江","z":"611600","lat":30.2025,"lng":103.51257},{"p":"四川","a":"郫县","z":"611700","lat":30.19885,"lng":104.42387},{"p":"四川","a":"新都","z":"610500","lat":30.82941,"lng":104.16539},{"p":"四川","a":"彭州","z":"611900","lat":30.99556,"lng":103.96556},{"p":"四川","a":"都江堰","z":"611800","lat":30.99426,"lng":103.65353},{"p":"四川","a":"崇州","z":"611200","lat":30.6366,"lng":103.67943},{"p":"四川","a":"大邑","z":"611300","lat":30.59316,"lng":103.52753},{"p":"四川","a":"邛崃","z":"611500","lat":30.4164,"lng":103.47048},{"p":"四川","a":"攀枝花","z":"617000","lat":26.58803,"lng":101.72554},{"p":"四川","a":"自贡","z":"643000","lat":29.34558,"lng":104.78445},{"p":"四川","a":"富顺","z":"643200","lat":29.18689,"lng":104.98149},{"p":"四川","a":"荣县","z":"643100","lat":29.45099,"lng":104.42387},{"p":"四川","a":"绵阳","z":"621000","lat":31.47366,"lng":104.68556},{"p":"四川","a":"平武","z":"622500","lat":32.41468,"lng":104.53542},{"p":"四川","a":"安县","z":"622600","lat":30.19885,"lng":104.42387},{"p":"四川","a":"江油","z":"621700","lat":31.78413,"lng":104.75241},{"p":"四川","a":"梓潼","z":"622100","lat":31.64831,"lng":105.17757},{"p":"四川","a":"三台","z":"621100","lat":31.10159,"lng":105.10149},{"p":"四川","a":"盐亭","z":"621600","lat":31.21432,"lng":105.3955},{"p":"四川","a":"南充","z":"637100","lat":30.84378,"lng":106.1175},{"p":"四川","a":"西充","z":"637200","lat":31.00069,"lng":105.90761},{"p":"四川","a":"南部","z":"637300","lat":31.35371,"lng":106.04358},{"p":"四川","a":"阆中","z":"637400","lat":31.56407,"lng":106.01157},{"p":"四川","a":"营山","z":"638150","lat":31.083,"lng":106.57241},{"p":"四川","a":"蓬安","z":"638200","lat":31.03463,"lng":106.41848},{"p":"四川","a":"仪陇","z":"637600","lat":31.2776,"lng":106.30943},{"p":"四川","a":"达川","z":"636400","lat":31.20239,"lng":107.51841},{"p":"四川","a":"宣汉","z":"636100","lat":31.35975,"lng":107.73353},{"p":"四川","a":"开江","z":"636200","lat":31.08937,"lng":107.87542},{"p":"四川","a":"万源","z":"636300","lat":32.08742,"lng":108.04154},{"p":"四川","a":"大竹","z":"635100","lat":30.74208,"lng":107.21158},{"p":"四川","a":"渠县","z":"635200","lat":30.8423,"lng":106.97958},{"p":"四川","a":"遂宁","z":"629000","lat":30.5391,"lng":105.59942},{"p":"四川","a":"蓬溪","z":"629100","lat":30.76375,"lng":105.71345},{"p":"四川","a":"射洪","z":"629200","lat":30.87714,"lng":105.39451},{"p":"四川","a":"广安","z":"638000","lat":30.47977,"lng":106.64853},{"p":"四川","a":"岳池","z":"638300","lat":30.54412,"lng":106.44641},{"p":"四川","a":"武胜","z":"638400","lat":30.3555,"lng":106.30246},{"p":"四川","a":"华蓥","z":"638600","lat":30.39631,"lng":106.78946},{"p":"四川","a":"邻水","z":"635300","lat":30.34107,"lng":106.9364},{"p":"四川","a":"泸州","z":"646000","lat":28.87767,"lng":105.44852},{"p":"四川","a":"合江","z":"646200","lat":28.81801,"lng":105.83737},{"p":"四川","a":"纳溪","z":"646300","lat":28.779,"lng":105.37801},{"p":"四川","a":"叙永","z":"646400","lat":28.16179,"lng":105.45117},{"p":"四川","a":"古蔺","z":"646500","lat":28.04476,"lng":105.81914},{"p":"四川","a":"宜宾","z":"644000","lat":28.75801,"lng":104.6494},{"p":"四川","a":"南溪","z":"644100","lat":28.8515,"lng":104.97651},{"p":"四川","a":"屏山","z":"645300","lat":28.83427,"lng":104.35268},{"p":"四川","a":"兴文","z":"644400","lat":28.3099,"lng":105.2424},{"p":"四川","a":"长宁","z":"644300","lat":28.58813,"lng":104.92756},{"p":"四川","a":"珙县","z":"644500","lat":28.44432,"lng":104.71557},{"p":"四川","a":"高县","z":"645100","lat":28.44251,"lng":104.52441},{"p":"四川","a":"筠连","z":"645200","lat":28.17017,"lng":104.51741},{"p":"四川","a":"江安","z":"644200","lat":28.72961,"lng":105.07359},{"p":"四川","a":"内江","z":"641000","lat":29.58589,"lng":105.06459},{"p":"四川","a":"资中","z":"641200","lat":29.77023,"lng":104.85849},{"p":"四川","a":"资阳","z":"641300","lat":30.13496,"lng":104.63444},{"p":"四川","a":"简阳","z":"641400","lat":30.41745,"lng":104.55349},{"p":"四川","a":"威远","z":"642400","lat":29.53363,"lng":104.6745},{"p":"四川","a":"隆昌","z":"642100","lat":29.34524,"lng":105.29429},{"p":"四川","a":"乐至","z":"641500","lat":30.28235,"lng":105.02748},{"p":"四川","a":"乐山","z":"614000","lat":29.55794,"lng":103.77254},{"p":"四川","a":"峨边","z":"614300","lat":30.19885,"lng":104.42387},{"p":"四川","a":"眉山","z":"612100","lat":30.08253,"lng":103.85656},{"p":"四川","a":"峨眉山","z":"614200","lat":29.60698,"lng":103.49155},{"p":"四川","a":"仁寿","z":"612500","lat":30.00166,"lng":104.14048},{"p":"四川","a":"井研","z":"612600","lat":29.6573,"lng":104.07651},{"p":"四川","a":"洪雅","z":"612300","lat":29.91062,"lng":103.3796},{"p":"四川","a":"沐川","z":"614500","lat":28.96289,"lng":103.90847},{"p":"四川","a":"彭山","z":"612700","lat":30.19885,"lng":103.87956},{"p":"四川","a":"青神","z":"612400","lat":29.83705,"lng":103.85356},{"p":"四川","a":"丹梭","z":"612200","lat":30.19885,"lng":104.42387},{"p":"四川","a":"马边","z":"614600","lat":30.19885,"lng":104.42387},{"p":"四川","a":"犍为","z":"614400","lat":29.21422,"lng":103.95551},{"p":"四川","a":"夹江","z":"614100","lat":29.74385,"lng":103.57841},{"p":"四川","a":"金口河","z":"614700","lat":29.2508,"lng":103.08539},{"p":"四川","a":"西昌","z":"615000","lat":27.90058,"lng":102.27148},{"p":"四川","a":"雅安","z":"625000","lat":30.01679,"lng":103.04954},{"p":"四川","a":"康定","z":"626000","lat":30.00441,"lng":101.96356},{"p":"四川","a":"马尔康","z":"624000","lat":31.91175,"lng":102.2135},{"p":"四川","a":"德阳","z":"618200","lat":31.13312,"lng":104.40442},{"p":"四川","a":"广汉","z":"618300","lat":30.98242,"lng":104.28842},{"p":"四川","a":"什邡","z":"618400","lat":31.13289,"lng":104.17443},{"p":"四川","a":"中江","z":"618100","lat":31.03895,"lng":104.68553},{"p":"四川","a":"广元","z":"628000","lat":32.44162,"lng":105.85042},{"p":"四川","a":"剑阁","z":"628300","lat":32.29348,"lng":105.53158},{"p":"四川","a":"旺苍","z":"628200","lat":32.2351,"lng":106.29649},{"p":"四川","a":"青川","z":"628100","lat":32.58162,"lng":105.24541},{"p":"四川","a":"苍溪","z":"628400","lat":31.73868,"lng":105.94148},{"p":"四川","a":"璧山","z":"632700","lat":30.19885,"lng":104.42387},{"p":"四川","a":"米易","z":"617200","lat":26.89697,"lng":102.11644},{"p":"四川","a":"盐边","z":"617100","lat":26.68877,"lng":101.8605},{"p":"四川","a":"宁南","z":"615400","lat":27.06461,"lng":102.76253},{"p":"四川","a":"盐源","z":"615700","lat":27.42815,"lng":101.51543},{"p":"四川","a":"平昌","z":"635400","lat":31.56619,"lng":107.11059},{"p":"四川","a":"通江","z":"635700","lat":31.91771,"lng":107.25152},{"p":"四川","a":"南江","z":"635600","lat":32.35253,"lng":106.83448},{"p":"四川","a":"巴中","z":"635500","lat":31.87289,"lng":106.75159},{"p":"四川","a":"酉阳","z":"648800","lat":30.19885,"lng":104.42387},{"p":"四川","a":"秀山","z":"648900","lat":30.19885,"lng":104.42387},{"p":"四川","a":"彭水","z":"648600","lat":30.19885,"lng":104.42387},{"p":"四川","a":"理县","z":"623100","lat":31.44255,"lng":103.17351},{"p":"四川","a":"昭觉","z":"616100","lat":28.02051,"lng":102.84942},{"p":"四川","a":"甘洛","z":"616800","lat":28.96482,"lng":102.7786},{"p":"四川","a":"宝兴","z":"625700","lat":30.37408,"lng":102.82148},{"p":"四川","a":"石棉","z":"625400","lat":29.2343,"lng":102.3664},{"p":"四川","a":"木里","z":"615800","lat":30.19885,"lng":104.42387},{"p":"四川","a":"会理","z":"615100","lat":26.6612,"lng":102.25144},{"p":"四川","a":"会东","z":"615200","lat":26.64082,"lng":102.58446},{"p":"四川","a":"冕宁","z":"615600","lat":28.55529,"lng":102.18357},{"p":"四川","a":"越西","z":"616600","lat":28.64583,"lng":102.51447},{"p":"四川","a":"雷波","z":"616500","lat":28.26895,"lng":103.57843},{"p":"四川","a":"喜德","z":"616700","lat":28.31271,"lng":102.41957},{"p":"四川","a":"普格","z":"615300","lat":27.382,"lng":102.5466},{"p":"四川","a":"布拖","z":"616300","lat":27.71213,"lng":102.81848},{"p":"四川","a":"金阳","z":"616200","lat":27.70214,"lng":103.25455},{"p":"四川","a":"美姑","z":"616400","lat":28.33402,"lng":103.13859},{"p":"四川","a":"名山","z":"625100","lat":30.07591,"lng":103.11549},{"p":"四川","a":"荥经","z":"625200","lat":29.79919,"lng":102.85344},{"p":"四川","a":"汉源","z":"625300","lat":29.35022,"lng":102.65858},{"p":"四川","a":"天全","z":"625500","lat":30.07247,"lng":102.76453},{"p":"四川","a":"芦山","z":"625600","lat":30.14987,"lng":102.93453},{"p":"四川","a":"汶川","z":"623000","lat":31.48301,"lng":103.59652},{"p":"四川","a":"松潘","z":"623300","lat":32.6618,"lng":103.61058},{"p":"海南","a":"海口","z":"570000","lat":20.04405,"lng":110.32553},{"p":"海南","a":"澄迈","z":"571900","lat":20.0258,"lng":110.35554},{"p":"海南","a":"安定","z":"571200","lat":20.0258,"lng":110.35554},{"p":"海南","a":"文昌","z":"571300","lat":20.0258,"lng":110.35554},{"p":"海南","a":"屯昌","z":"571600","lat":20.0258,"lng":110.35554},{"p":"海南","a":"琼海","z":"571400","lat":20.0258,"lng":110.35554},{"p":"海南","a":"万宁","z":"571500","lat":20.0258,"lng":110.35554},{"p":"海南","a":"琼山","z":"571100","lat":20.00915,"lng":110.36053},{"p":"海南","a":"三亚","z":"572000","lat":18.25874,"lng":109.51856},{"p":"海南","a":"通什","z":"572200","lat":20.0258,"lng":110.35554},{"p":"海南","a":"乐东","z":"572500","lat":20.0258,"lng":110.35554},{"p":"海南","a":"保亭","z":"572300","lat":20.0258,"lng":110.35554},{"p":"海南","a":"陵水","z":"572400","lat":20.0258,"lng":110.35554},{"p":"海南","a":"琼中","z":"572900","lat":20.0258,"lng":110.35554},{"p":"海南","a":"儋州","z":"571700","lat":19.52715,"lng":109.58746},{"p":"海南","a":"白沙","z":"572800","lat":20.0258,"lng":110.35554},{"p":"海南","a":"洋浦","z":"578000","lat":20.0258,"lng":110.35554},{"p":"海南","a":"东方","z":"572600","lat":20.0258,"lng":110.35554},{"p":"海南","a":"昌江","z":"572700","lat":20.0258,"lng":110.35554},{"p":"海南","a":"临高","z":"571800","lat":20.0258,"lng":110.35554},{"p":"贵州","a":"贵阳","z":"550000","lat":26.65332,"lng":106.63658},{"p":"贵州","a":"清镇","z":"551400","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"修文","z":"550200","lat":26.84486,"lng":106.59849},{"p":"贵州","a":"息烽","z":"551100","lat":27.09648,"lng":106.74756},{"p":"贵州","a":"开阳","z":"550300","lat":27.06367,"lng":106.97156},{"p":"贵州","a":"遵义","z":"563000","lat":27.7317,"lng":106.93343},{"p":"贵州","a":"赤水","z":"564700","lat":28.59612,"lng":105.70349},{"p":"贵州","a":"习水","z":"564600","lat":28.33912,"lng":106.20343},{"p":"贵州","a":"仁怀","z":"564500","lat":27.79775,"lng":106.40753},{"p":"贵州","a":"遵义县","z":"563100","lat":27.7317,"lng":106.93343},{"p":"贵州","a":"桐梓","z":"563200","lat":28.13947,"lng":106.83249},{"p":"贵州","a":"正安","z":"563400","lat":28.55909,"lng":107.46057},{"p":"贵州","a":"道真","z":"563500","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"湄潭","z":"564100","lat":27.7545,"lng":107.4726},{"p":"贵州","a":"凤冈","z":"564200","lat":27.9607,"lng":107.72355},{"p":"贵州","a":"务川","z":"564300","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"余庆","z":"564400","lat":27.22138,"lng":107.91146},{"p":"贵州","a":"安顺","z":"561000","lat":26.25925,"lng":105.95442},{"p":"贵州","a":"都匀","z":"558000","lat":26.26612,"lng":107.5254},{"p":"贵州","a":"凯里","z":"556000","lat":26.57308,"lng":107.98747},{"p":"贵州","a":"毕节","z":"551700","lat":27.29022,"lng":105.29859},{"p":"贵州","a":"六盘水","z":"553000","lat":26.59883,"lng":104.83755},{"p":"贵州","a":"兴义","z":"562400","lat":25.09811,"lng":104.90246},{"p":"贵州","a":"册亨","z":"552200","lat":24.98964,"lng":105.81851},{"p":"贵州","a":"望谟","z":"552300","lat":25.18435,"lng":106.10644},{"p":"贵州","a":"安龙","z":"552400","lat":25.10399,"lng":105.44954},{"p":"贵州","a":"兴仁","z":"562300","lat":25.4409,"lng":105.19257},{"p":"贵州","a":"贞丰","z":"562200","lat":25.39212,"lng":105.65656},{"p":"贵州","a":"普安","z":"561500","lat":25.78995,"lng":104.95955},{"p":"贵州","a":"晴隆","z":"561400","lat":25.84105,"lng":105.22548},{"p":"贵州","a":"平坝","z":"561100","lat":26.41119,"lng":106.26358},{"p":"贵州","a":"紫云","z":"550800","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"关岭","z":"561300","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"镇宁","z":"561200","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"普定","z":"562100","lat":26.30823,"lng":105.74849},{"p":"贵州","a":"贵定","z":"551300","lat":26.59066,"lng":107.24055},{"p":"贵州","a":"福泉","z":"550500","lat":26.69253,"lng":107.52643},{"p":"贵州","a":"瓮安","z":"550400","lat":27.08413,"lng":107.47755},{"p":"贵州","a":"三都","z":"558100","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"荔波","z":"558400","lat":25.4171,"lng":107.89341},{"p":"贵州","a":"独山","z":"558200","lat":25.82829,"lng":107.5515},{"p":"贵州","a":"平塘","z":"558300","lat":25.8282,"lng":107.32957},{"p":"贵州","a":"罗甸","z":"550100","lat":25.43084,"lng":106.75855},{"p":"贵州","a":"惠水","z":"550600","lat":26.13821,"lng":106.66345},{"p":"贵州","a":"龙里","z":"551200","lat":26.45908,"lng":106.98659},{"p":"贵州","a":"榕江","z":"557200","lat":25.93773,"lng":108.52755},{"p":"贵州","a":"黄平","z":"556100","lat":26.91129,"lng":107.92355},{"p":"贵州","a":"施秉","z":"556200","lat":27.03982,"lng":108.13044},{"p":"贵州","a":"镇远","z":"557700","lat":27.05482,"lng":108.43658},{"p":"贵州","a":"岑巩","z":"557800","lat":27.1799,"lng":108.82248},{"p":"贵州","a":"三穗","z":"556500","lat":26.95867,"lng":108.68155},{"p":"贵州","a":"天柱","z":"556600","lat":26.9158,"lng":109.21445},{"p":"贵州","a":"锦屏","z":"556700","lat":26.68263,"lng":109.20744},{"p":"贵州","a":"黎平","z":"557300","lat":26.23687,"lng":109.14357},{"p":"贵州","a":"从江","z":"557400","lat":25.75988,"lng":108.91156},{"p":"贵州","a":"沿河","z":"565300","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"松桃","z":"554100","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"万山","z":"554200","lat":27.52465,"lng":109.22046},{"p":"贵州","a":"玉屏","z":"554000","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"江口","z":"554400","lat":27.70592,"lng":108.8454},{"p":"贵州","a":"石阡","z":"555100","lat":27.51972,"lng":108.23046},{"p":"贵州","a":"思南","z":"565100","lat":27.94455,"lng":108.25942},{"p":"贵州","a":"印江","z":"555200","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"德江","z":"565200","lat":28.27042,"lng":108.12641},{"p":"贵州","a":"长顺","z":"550700","lat":26.02845,"lng":106.45842},{"p":"贵州","a":"威宁","z":"553100","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"赫章","z":"553200","lat":27.12905,"lng":104.73352},{"p":"贵州","a":"纳雍","z":"553300","lat":26.78372,"lng":105.38949},{"p":"贵州","a":"黔西","z":"551500","lat":27.01434,"lng":106.03857},{"p":"贵州","a":"大方","z":"551600","lat":27.14706,"lng":105.61845},{"p":"贵州","a":"金沙","z":"551800","lat":27.46535,"lng":106.22644},{"p":"贵州","a":"织金","z":"552100","lat":26.66922,"lng":105.77759},{"p":"贵州","a":"剑河","z":"556400","lat":26.73405,"lng":108.44752},{"p":"贵州","a":"六枝","z":"553400","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"盘县","z":"561600","lat":26.69253,"lng":106.98659},{"p":"贵州","a":"雷山","z":"557100","lat":26.38421,"lng":108.08453},{"p":"贵州","a":"丹寨","z":"557500","lat":26.20442,"lng":107.79551},{"p":"贵州","a":"麻江","z":"557600","lat":26.49681,"lng":107.59555},{"p":"贵州","a":"台江","z":"556300","lat":26.67237,"lng":108.32855},{"p":"云南","a":"昭通","z":"657000","lat":27.34408,"lng":103.72351},{"p":"云南","a":"镇雄","z":"657200","lat":27.44779,"lng":104.8804},{"p":"云南","a":"永善","z":"657300","lat":28.23472,"lng":103.64457},{"p":"云南","a":"彝良","z":"657600","lat":27.63169,"lng":104.05444},{"p":"云南","a":"大关","z":"657400","lat":27.75402,"lng":103.89751},{"p":"云南","a":"威信","z":"657900","lat":27.85254,"lng":105.05558},{"p":"云南","a":"盐津","z":"657500","lat":28.11438,"lng":104.24158},{"p":"云南","a":"巧家","z":"654600","lat":26.91471,"lng":102.93652},{"p":"云南","a":"绥江","z":"657700","lat":28.60428,"lng":103.96455},{"p":"云南","a":"鲁甸","z":"657100","lat":27.19311,"lng":103.56441},{"p":"云南","a":"水富","z":"657800","lat":28.63611,"lng":104.42243},{"p":"云南","a":"昆明","z":"650000","lat":24.874,"lng":102.85245},{"p":"云南","a":"富民","z":"650400","lat":25.22809,"lng":102.50447},{"p":"云南","a":"嵩明","z":"651700","lat":25.34441,"lng":103.04356},{"p":"云南","a":"宜良","z":"652100","lat":24.92529,"lng":103.14756},{"p":"云南","a":"呈贡","z":"650500","lat":24.89187,"lng":102.82747},{"p":"云南","a":"晋宁","z":"650600","lat":24.6761,"lng":102.60242},{"p":"云南","a":"安宁","z":"650300","lat":24.9256,"lng":102.48441},{"p":"云南","a":"路南","z":"652200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"禄劝","z":"651500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"大理","z":"671000","lat":25.5976,"lng":100.23652},{"p":"云南","a":"鹤庆","z":"671500","lat":26.5662,"lng":100.18249},{"p":"云南","a":"剑川","z":"671300","lat":26.54252,"lng":99.91209},{"p":"云南","a":"祥云","z":"672100","lat":25.48987,"lng":100.55745},{"p":"云南","a":"南涧","z":"675700","lat":24.9256,"lng":102.50447},{"p":"云南","a":"宾川","z":"671600","lat":25.83525,"lng":100.57846},{"p":"云南","a":"云龙","z":"672700","lat":25.89195,"lng":99.37742},{"p":"云南","a":"弥渡","z":"675600","lat":25.34934,"lng":100.49759},{"p":"云南","a":"洱源","z":"671200","lat":26.12009,"lng":99.96921},{"p":"云南","a":"永平","z":"672600","lat":25.47021,"lng":99.54749},{"p":"云南","a":"巍山","z":"672400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"漾濞","z":"672500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"个旧","z":"661400","lat":23.36494,"lng":103.16652},{"p":"云南","a":"石屏","z":"662200","lat":23.712,"lng":102.50245},{"p":"云南","a":"弥勒","z":"652300","lat":24.41798,"lng":103.42149},{"p":"云南","a":"红河","z":"654400","lat":23.37449,"lng":102.42755},{"p":"云南","a":"开远","z":"661000","lat":23.71991,"lng":103.27355},{"p":"云南","a":"蒙自","z":"661100","lat":23.40208,"lng":103.37155},{"p":"云南","a":"建水","z":"654300","lat":23.64094,"lng":102.83344},{"p":"云南","a":"河口","z":"661300","lat":24.9256,"lng":102.50447},{"p":"云南","a":"泸西","z":"652400","lat":24.53804,"lng":103.77252},{"p":"云南","a":"金平","z":"661500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"绿春","z":"662500","lat":23.00016,"lng":102.39849},{"p":"云南","a":"元阳","z":"662400","lat":23.2262,"lng":102.84143},{"p":"云南","a":"屏边","z":"661200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"曲靖","z":"655000","lat":25.49641,"lng":103.80243},{"p":"云南","a":"寻甸","z":"655200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"马龙","z":"655100","lat":25.43397,"lng":103.58545},{"p":"云南","a":"会泽","z":"654200","lat":26.42422,"lng":103.30349},{"p":"云南","a":"师宗","z":"655700","lat":24.82799,"lng":103.99156},{"p":"云南","a":"陆良","z":"655600","lat":25.03564,"lng":103.67343},{"p":"云南","a":"富源","z":"655500","lat":25.68028,"lng":104.26147},{"p":"云南","a":"宣威","z":"665400","lat":26.2256,"lng":104.11158},{"p":"云南","a":"罗平","z":"665800","lat":24.89052,"lng":104.31551},{"p":"云南","a":"保山","z":"678000","lat":25.13904,"lng":99.17727},{"p":"云南","a":"腾冲","z":"679100","lat":25.02662,"lng":98.4976},{"p":"云南","a":"昌宁","z":"678100","lat":24.83398,"lng":99.61162},{"p":"云南","a":"龙陵","z":"678300","lat":24.59255,"lng":98.69575},{"p":"云南","a":"施甸","z":"678200","lat":24.72884,"lng":99.19547},{"p":"云南","a":"文山","z":"663000","lat":23.39194,"lng":104.23854},{"p":"云南","a":"砚山","z":"663100","lat":23.61149,"lng":104.34355},{"p":"云南","a":"丘北","z":"663200","lat":24.05699,"lng":104.17344},{"p":"云南","a":"广南","z":"663300","lat":24.0522,"lng":105.06158},{"p":"云南","a":"马关","z":"663700","lat":23.01899,"lng":104.40041},{"p":"云南","a":"富宁","z":"663400","lat":23.63138,"lng":105.63749},{"p":"云南","a":"西畴","z":"663500","lat":23.44327,"lng":104.67853},{"p":"云南","a":"麻栗坡","z":"663600","lat":23.13159,"lng":104.70955},{"p":"云南","a":"玉溪","z":"653100","lat":24.35771,"lng":102.55356},{"p":"云南","a":"华宁","z":"652800","lat":24.19858,"lng":102.93549},{"p":"云南","a":"江川","z":"652600","lat":24.29344,"lng":102.76053},{"p":"云南","a":"新平","z":"653400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"元江","z":"653300","lat":24.9256,"lng":102.50447},{"p":"云南","a":"通海","z":"652700","lat":24.11789,"lng":102.73242},{"p":"云南","a":"易门","z":"651100","lat":24.6774,"lng":102.16954},{"p":"云南","a":"澄江","z":"652500","lat":24.67941,"lng":102.91455},{"p":"云南","a":"峨山","z":"653200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"楚雄","z":"675000","lat":25.03886,"lng":101.55247},{"p":"云南","a":"禄丰","z":"651200","lat":25.15583,"lng":102.08553},{"p":"云南","a":"牟定","z":"675500","lat":25.31885,"lng":101.55348},{"p":"云南","a":"大姚","z":"675400","lat":25.7276,"lng":101.33057},{"p":"云南","a":"永仁","z":"651400","lat":26.05557,"lng":101.67249},{"p":"云南","a":"南华","z":"675200","lat":25.19859,"lng":101.28042},{"p":"云南","a":"姚安","z":"675300","lat":25.50978,"lng":101.24853},{"p":"云南","a":"元谋","z":"651300","lat":25.7109,"lng":101.88045},{"p":"云南","a":"双柏","z":"675100","lat":24.6949,"lng":101.64841},{"p":"云南","a":"武定","z":"651600","lat":25.53609,"lng":102.41053},{"p":"云南","a":"思茅","z":"665000","lat":22.7925,"lng":100.98356},{"p":"云南","a":"普洱","z":"665100","lat":22.83098,"lng":100.97257},{"p":"云南","a":"墨江","z":"654800","lat":24.9256,"lng":102.50447},{"p":"云南","a":"景谷","z":"666400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"景东","z":"676200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"澜沧","z":"665600","lat":24.9256,"lng":102.50447},{"p":"云南","a":"西盟","z":"665700","lat":24.9256,"lng":102.50447},{"p":"云南","a":"江城","z":"665900","lat":24.9256,"lng":102.50447},{"p":"云南","a":"镇沅","z":"666500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"东川","z":"654100","lat":26.08905,"lng":103.19445},{"p":"云南","a":"临沧","z":"677000","lat":23.89047,"lng":100.09544},{"p":"云南","a":"耿马","z":"677500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"镇康","z":"677700","lat":23.76832,"lng":98.83187},{"p":"云南","a":"沧源","z":"677400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"永德","z":"677600","lat":24.02487,"lng":99.26508},{"p":"云南","a":"凤庆","z":"675900","lat":24.58647,"lng":99.93499},{"p":"云南","a":"云县","z":"675800","lat":24.44281,"lng":100.12953},{"p":"云南","a":"双江","z":"677300","lat":24.9256,"lng":102.50447},{"p":"云南","a":"六库","z":"673100","lat":24.9256,"lng":102.50447},{"p":"云南","a":"泸水","z":"673200","lat":25.82903,"lng":98.86459},{"p":"云南","a":"福贡","z":"673400","lat":26.90806,"lng":98.87565},{"p":"云南","a":"贡山","z":"673500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"兰坪","z":"671400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"中甸","z":"674400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"维西","z":"674600","lat":24.9256,"lng":102.50447},{"p":"云南","a":"德钦","z":"674500","lat":28.47009,"lng":98.92445},{"p":"云南","a":"丽江","z":"674100","lat":26.86066,"lng":100.23246},{"p":"云南","a":"宁蒗","z":"674300","lat":24.9256,"lng":102.50447},{"p":"四川","a":"华坪","z":"617300","lat":30.19885,"lng":104.42387},{"p":"云南","a":"永胜","z":"674200","lat":26.68995,"lng":100.75758},{"p":"云南","a":"景洪","z":"666100","lat":22.017,"lng":100.80644},{"p":"云南","a":"孟海","z":"666200","lat":24.9256,"lng":102.50447},{"p":"云南","a":"孟腊","z":"666300","lat":24.9256,"lng":102.50447},{"p":"云南","a":"潞西","z":"678400","lat":24.9256,"lng":102.50447},{"p":"云南","a":"畹町","z":"678500","lat":24.9256,"lng":102.50447},{"p":"云南","a":"瑞丽","z":"678600","lat":24.43801,"lng":98.59136},{"p":"云南","a":"陇川","z":"678700","lat":24.18947,"lng":97.79853},{"p":"云南","a":"盈江","z":"679300","lat":24.71153,"lng":97.93843},{"p":"云南","a":"梁河","z":"679200","lat":24.81078,"lng":98.30313},{"p":"西藏","a":"拉萨","z":"850000","lat":29.65004,"lng":91.12082},{"p":"西藏","a":"日喀则","z":"857000","lat":29.27566,"lng":88.8937},{"p":"西藏","a":"林芝","z":"850400","lat":29.65404,"lng":94.36806},{"p":"西藏","a":"昌都","z":"854000","lat":31.14735,"lng":97.17958},{"p":"西藏","a":"堆龙德庆","z":"851400","lat":29.65163,"lng":91.00996},{"p":"西藏","a":"曲水","z":"850600","lat":29.35899,"lng":90.74996},{"p":"西藏","a":"尼木","z":"851300","lat":29.43752,"lng":90.17118},{"p":"西藏","a":"仁布","z":"857200","lat":29.23679,"lng":89.84862},{"p":"西藏","a":"扎囊","z":"850800","lat":29.25116,"lng":91.34363},{"p":"西藏","a":"贡嘎","z":"850700","lat":29.29559,"lng":90.99058},{"p":"西藏","a":"江达","z":"854100","lat":31.50521,"lng":98.22459},{"p":"西藏","a":"芒康","z":"854500","lat":29.68578,"lng":98.59969},{"p":"西藏","a":"八宿","z":"854600","lat":30.05903,"lng":96.92436},{"p":"西藏","a":"洛隆","z":"855400","lat":30.74713,"lng":95.83131},{"p":"西藏","a":"丁青","z":"855700","lat":31.4184,"lng":95.60264},{"p":"西藏","a":"巴青","z":"852100","lat":31.92455,"lng":94.05988},{"p":"西藏","a":"比如","z":"852300","lat":31.48636,"lng":93.68597},{"p":"西藏","a":"那曲","z":"852000","lat":31.48244,"lng":92.05734},{"p":"西藏","a":"班戈","z":"852500","lat":31.39873,"lng":90.01671},{"p":"西藏","a":"措勤","z":"859300","lat":31.02267,"lng":85.16595},{"p":"西藏","a":"阿里","z":"859000","lat":32.50687,"lng":80.11278},{"p":"西藏","a":"索县","z":"852200","lat":31.89242,"lng":93.79217},{"p":"西藏","a":"尼玛","z":"852600","lat":31.79095,"lng":87.24329},{"p":"陕西","a":"合阳","z":"715300","lat":35.24387,"lng":110.1554},{"p":"陕西","a":"蒲城","z":"715500","lat":34.96127,"lng":109.5925},{"p":"陕西","a":"韩城","z":"715400","lat":35.48209,"lng":110.44955},{"p":"陕西","a":"富平","z":"711700","lat":34.75726,"lng":109.18644},{"p":"陕西","a":"潼关","z":"714300","lat":34.55033,"lng":110.25251},{"p":"陕西","a":"华阴","z":"714200","lat":34.5718,"lng":110.0986},{"p":"陕西","a":"大荔","z":"715100","lat":34.80183,"lng":109.94845},{"p":"陕西","a":"华县","z":"714100","lat":34.53332,"lng":109.09439},{"p":"陕西","a":"渭南","z":"714000","lat":34.50572,"lng":109.51659},{"p":"陕西","a":"榆林","z":"719000","lat":38.29088,"lng":109.74162},{"p":"陕西","a":"富县","z":"727500","lat":35.99337,"lng":109.3866},{"p":"陕西","a":"安塞","z":"717400","lat":36.8701,"lng":109.33542},{"p":"陕西","a":"甘泉","z":"716100","lat":36.28269,"lng":109.35752},{"p":"陕西","a":"志丹","z":"717500","lat":36.82802,"lng":108.77558},{"p":"陕西","a":"洛川","z":"727400","lat":35.7683,"lng":109.4384},{"p":"陕西","a":"宜川","z":"716200","lat":36.0564,"lng":110.17541},{"p":"陕西","a":"黄龙","z":"715700","lat":35.59023,"lng":109.84655},{"p":"陕西","a":"吴旗","z":"717600","lat":34.53332,"lng":109.09439},{"p":"陕西","a":"延长","z":"717100","lat":36.58533,"lng":110.01847},{"p":"陕西","a":"子长","z":"717300","lat":37.14882,"lng":109.68139},{"p":"陕西","a":"延川","z":"717200","lat":36.88414,"lng":110.20054},{"p":"陕西","a":"黄陵","z":"727300","lat":35.58508,"lng":109.26961},{"p":"陕西","a":"延安","z":"716000","lat":36.59111,"lng":109.49658},{"p":"陕西","a":"彬县","z":"713500","lat":34.53332,"lng":109.09439},{"p":"陕西","a":"乾县","z":"713300","lat":34.53402,"lng":108.24538},{"p":"陕西","a":"礼泉","z":"713200","lat":34.48739,"lng":108.43162},{"p":"陕西","a":"泾阳","z":"713700","lat":34.53332,"lng":108.84938},{"p":"陕西","a":"三原","z":"713800","lat":34.62308,"lng":108.94745},{"p":"陕西","a":"淳化","z":"711200","lat":34.80478,"lng":108.58744},{"p":"陕西","a":"旬邑","z":"711300","lat":35.11796,"lng":108.34047},{"p":"陕西","a":"兴平","z":"713100","lat":34.30548,"lng":108.49639},{"p":"陕西","a":"永寿","z":"713400","lat":34.69804,"lng":108.14847},{"p":"陕西","a":"长武","z":"713600","lat":35.21166,"lng":107.80556},{"p":"陕西","a":"武功","z":"712200","lat":34.26614,"lng":108.20655},{"p":"陕西","a":"咸阳","z":"712000","lat":34.33548,"lng":108.71542},{"p":"陕西","a":"长安","z":"710100","lat":34.16329,"lng":108.91358},{"p":"陕西","a":"临潼","z":"710600","lat":34.37275,"lng":109.22044},{"p":"陕西","a":"蓝田","z":"710500","lat":34.15762,"lng":109.32939},{"p":"陕西","a":"周至","z":"710400","lat":34.16939,"lng":108.22842},{"p":"陕西","a":"户县","z":"710300","lat":34.53332,"lng":109.09439},{"p":"陕西","a":"高陵","z":"710200","lat":34.54109,"lng":109.09439},{"p":"陕西","a":"西安","z":"710000","lat":34.34727,"lng":108.94647},{"p":"陕西","a":"商南","z":"726300","lat":33.53753,"lng":110.88841},{"p":"陕西","a":"略阳","z":"724300","lat":33.33319,"lng":106.16354},{"p":"陕西","a":"宁强","z":"724400","lat":32.83538,"lng":106.26459},{"p":"陕西","a":"佛坪","z":"723400","lat":33.53069,"lng":107.99742},{"p":"陕西","a":"留坝","z":"724100","lat":33.62383,"lng":106.92741},{"p":"陕西","a":"白河","z":"725800","lat":32.81485,"lng":110.11959},{"p":"陕西","a":"镇坪","z":"725600","lat":31.88964,"lng":109.5335},{"p":"陕西","a":"山阳","z":"726400","lat":33.53797,"lng":109.88855},{"p":"陕西","a":"镇安","z":"711500","lat":33.42904,"lng":109.15957},{"p":"陕西","a":"柞水","z":"711400","lat":33.69203,"lng":109.1205},{"p":"陕西","a":"清涧","z":"718300","lat":37.09485,"lng":110.12756},{"p":"陕西","a":"神木","z":"719300","lat":38.84854,"lng":110.50543},{"p":"陕西","a":"靖边","z":"718500","lat":37.60506,"lng":108.8006},{"p":"陕西","a":"定边","z":"718600","lat":37.60046,"lng":107.60757},{"p":"陕西","a":"绥德","z":"718000","lat":37.50891,"lng":110.26943},{"p":"陕西","a":"米脂","z":"718100","lat":37.7614,"lng":110.19045},{"p":"陕西","a":"横山","z":"719100","lat":37.96857,"lng":109.30049},{"p":"陕西","a":"府谷","z":"719400","lat":39.0338,"lng":111.07363},{"p":"陕西","a":"佳县","z":"719200","lat":38.02561,"lng":110.49748},{"p":"陕西","a":"子洲","z":"718400","lat":37.61703,"lng":110.0424},{"p":"陕西","a":"吴堡","z":"718200","lat":37.45827,"lng":110.74646},{"p":"陕西","a":"宜君","z":"727200","lat":35.40458,"lng":109.12354},{"p":"陕西","a":"耀县","z":"727100","lat":34.53332,"lng":109.09439},{"p":"陕西","a":"铜川","z":"727000","lat":34.90264,"lng":108.9524},{"p":"陕西","a":"麟游","z":"721500","lat":34.68375,"lng":107.79951},{"p":"陕西","a":"太白","z":"721600","lat":34.06425,"lng":107.32553},{"p":"陕西","a":"千阳","z":"721100","lat":34.64854,"lng":107.13947},{"p":"陕西","a":"陇县","z":"721200","lat":34.89878,"lng":106.87058},{"p":"陕西","a":"凤县","z":"721700","lat":33.91658,"lng":106.52256},{"p":"陕西","a":"眉县","z":"722300","lat":34.28038,"lng":107.7564},{"p":"陕西","a":"扶风","z":"722200","lat":34.38146,"lng":107.90645},{"p":"陕西","a":"岐山","z":"722400","lat":34.44978,"lng":107.62745},{"p":"陕西","a":"凤翔","z":"721400","lat":34.52762,"lng":107.40738},{"p":"陕西","a":"宝鸡县","z":"721300","lat":34.36892,"lng":107.24458},{"p":"陕西","a":"宝鸡","z":"721000","lat":34.36892,"lng":107.24458},{"p":"陕西","a":"勉县","z":"724200","lat":33.1598,"lng":106.67943},{"p":"陕西","a":"西乡","z":"723500","lat":32.9894,"lng":107.77339},{"p":"陕西","a":"洋县","z":"723300","lat":33.22886,"lng":107.55246},{"p":"陕西","a":"城固","z":"723200","lat":33.1624,"lng":107.34061},{"p":"陕西","a":"南郑","z":"723100","lat":33.00561,"lng":106.94243},{"p":"陕西","a":"汉中","z":"723000","lat":33.0738,"lng":107.02943},{"p":"陕西","a":"紫阳","z":"725300","lat":32.52579,"lng":108.54159},{"p":"陕西","a":"平利","z":"725500","lat":32.3948,"lng":109.36855},{"p":"陕西","a":"石泉","z":"725200","lat":33.0446,"lng":108.25443},{"p":"陕西","a":"旬阳","z":"725700","lat":32.83986,"lng":109.37156},{"p":"陕西","a":"汉阴","z":"725100","lat":32.89912,"lng":108.51551},{"p":"陕西","a":"宁陕","z":"711600","lat":33.31656,"lng":108.32056},{"p":"陕西","a":"岚皋","z":"725400","lat":32.31288,"lng":108.90862},{"p":"陕西","a":"安康","z":"725000","lat":32.69051,"lng":109.0356},{"p":"陕西","a":"洛南","z":"726100","lat":34.09707,"lng":110.15443},{"p":"陕西","a":"丹凤","z":"726200","lat":33.70154,"lng":110.33356},{"p":"陕西","a":"商州","z":"726000","lat":33.86886,"lng":109.94747},{"p":"陕西","a":"澄城","z":"715200","lat":35.19657,"lng":109.93843},{"p":"陕西","a":"白水","z":"715600","lat":35.18329,"lng":109.59752},{"p":"甘肃","a":"临夏市","z":"731100","lat":35.6099,"lng":103.24955},{"p":"甘肃","a":"兰州","z":"730000","lat":36.66577,"lng":103.65887},{"p":"甘肃","a":"皋兰","z":"730200","lat":36.33814,"lng":103.95346},{"p":"甘肃","a":"榆中","z":"730100","lat":35.84885,"lng":104.11957},{"p":"甘肃","a":"永登","z":"730300","lat":36.7421,"lng":103.26662},{"p":"甘肃","a":"定西","z":"743000","lat":35.58683,"lng":104.63242},{"p":"甘肃","a":"静宁","z":"743400","lat":35.52826,"lng":105.73842},{"p":"甘肃","a":"泾川","z":"744300","lat":35.33867,"lng":107.37452},{"p":"甘肃","a":"灵台","z":"744400","lat":35.07158,"lng":107.62746},{"p":"甘肃","a":"崇信","z":"744200","lat":35.30862,"lng":107.04142},{"p":"甘肃","a":"华亭","z":"744100","lat":35.22355,"lng":106.65949},{"p":"甘肃","a":"庄浪","z":"741700","lat":35.20819,"lng":106.04259},{"p":"甘肃","a":"西峰","z":"745000","lat":35.73686,"lng":107.65739},{"p":"甘肃","a":"金昌","z":"733000","lat":38.52582,"lng":102.19461},{"p":"甘肃","a":"民勤","z":"733300","lat":38.63062,"lng":103.1004},{"p":"甘肃","a":"天祝","z":"733200","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"古浪","z":"733100","lat":37.4758,"lng":102.90363},{"p":"甘肃","a":"金川","z":"737100","lat":38.52577,"lng":102.20059},{"p":"甘肃","a":"永昌","z":"737200","lat":38.25294,"lng":101.97946},{"p":"甘肃","a":"张掖","z":"734000","lat":38.93207,"lng":100.45641},{"p":"甘肃","a":"山丹","z":"734100","lat":38.79045,"lng":101.09562},{"p":"甘肃","a":"高台","z":"734300","lat":39.38365,"lng":99.82576},{"p":"甘肃","a":"民乐","z":"734500","lat":38.43684,"lng":100.81943},{"p":"甘肃","a":"临泽","z":"734200","lat":39.15851,"lng":100.17055},{"p":"甘肃","a":"萧南","z":"734400","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"酒泉","z":"735000","lat":39.73847,"lng":98.50069},{"p":"甘肃","a":"玉门","z":"735200","lat":40.29762,"lng":97.05171},{"p":"甘肃","a":"安西","z":"736100","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"敦煌","z":"736200","lat":40.14787,"lng":94.66853},{"p":"甘肃","a":"金塔","z":"735300","lat":39.99003,"lng":98.90837},{"p":"甘肃","a":"阿克塞","z":"736400","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"嘉峪关","z":"735100","lat":39.77796,"lng":98.2962},{"p":"甘肃","a":"肃北","z":"736300","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"天水","z":"741000","lat":34.58741,"lng":105.73142},{"p":"甘肃","a":"甘谷","z":"741200","lat":34.7383,"lng":105.34248},{"p":"甘肃","a":"武山","z":"741300","lat":34.72767,"lng":104.89743},{"p":"甘肃","a":"秦安","z":"741600","lat":34.86488,"lng":105.68157},{"p":"甘肃","a":"张家川","z":"741500","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"清水","z":"741400","lat":34.75388,"lng":106.1436},{"p":"甘肃","a":"武都","z":"746000","lat":33.39807,"lng":104.93259},{"p":"甘肃","a":"白银","z":"730900","lat":36.54146,"lng":104.15541},{"p":"甘肃","a":"靖远","z":"730600","lat":36.5771,"lng":104.68252},{"p":"甘肃","a":"平凉","z":"744000","lat":35.54923,"lng":106.67144},{"p":"甘肃","a":"景泰","z":"730400","lat":37.18741,"lng":104.06944},{"p":"甘肃","a":"会宁","z":"743200","lat":35.69851,"lng":105.05961},{"p":"甘肃","a":"临夏县","z":"731800","lat":35.6099,"lng":103.24955},{"p":"甘肃","a":"永靖","z":"731600","lat":35.96333,"lng":103.29251},{"p":"甘肃","a":"和政","z":"731200","lat":35.43059,"lng":103.35752},{"p":"甘肃","a":"东乡","z":"731400","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"康乐","z":"731500","lat":35.37611,"lng":103.71548},{"p":"甘肃","a":"广河","z":"731300","lat":35.4941,"lng":103.58241},{"p":"甘肃","a":"积石山","z":"731700","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"甘南州","z":"747000","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"夏河","z":"747100","lat":35.20832,"lng":102.52858},{"p":"甘肃","a":"临潭","z":"747500","lat":34.69864,"lng":103.36053},{"p":"甘肃","a":"舟曲","z":"746300","lat":33.79081,"lng":104.37749},{"p":"甘肃","a":"碌曲","z":"747200","lat":34.59709,"lng":102.49442},{"p":"甘肃","a":"玛曲","z":"747300","lat":34.00336,"lng":102.0786},{"p":"甘肃","a":"旧尼","z":"747600","lat":35.50793,"lng":104.37749},{"p":"甘肃","a":"迭部","z":"747400","lat":34.06202,"lng":103.22844},{"p":"甘肃","a":"陇西","z":"748100","lat":35.0102,"lng":104.64138},{"p":"甘肃","a":"漳县","z":"748300","lat":34.85425,"lng":104.4786},{"p":"甘肃","a":"通渭","z":"743300","lat":35.21722,"lng":105.2484},{"p":"甘肃","a":"岷县","z":"748400","lat":34.44441,"lng":104.0434},{"p":"甘肃","a":"临洮","z":"730500","lat":35.40059,"lng":103.8656},{"p":"甘肃","a":"渭源","z":"748200","lat":35.14239,"lng":104.22158},{"p":"甘肃","a":"庆阳","z":"745100","lat":35.71522,"lng":107.64939},{"p":"甘肃","a":"宁县","z":"745200","lat":35.50793,"lng":107.93457},{"p":"甘肃","a":"镇原","z":"744500","lat":35.68323,"lng":107.20758},{"p":"甘肃","a":"环县","z":"745700","lat":36.57443,"lng":107.31447},{"p":"甘肃","a":"合水","z":"745400","lat":35.82526,"lng":108.02645},{"p":"甘肃","a":"正宁","z":"745300","lat":35.49822,"lng":108.36637},{"p":"甘肃","a":"华池","z":"745600","lat":36.46758,"lng":107.99639},{"p":"甘肃","a":"成县","z":"742500","lat":33.75664,"lng":105.74848},{"p":"甘肃","a":"康县","z":"746500","lat":33.33538,"lng":105.61539},{"p":"甘肃","a":"文县","z":"746400","lat":32.9496,"lng":104.68956},{"p":"甘肃","a":"宕昌","z":"748500","lat":34.05349,"lng":104.39939},{"p":"甘肃","a":"西和","z":"742100","lat":34.01679,"lng":105.30761},{"p":"甘肃","a":"礼县","z":"742200","lat":34.19469,"lng":105.18359},{"p":"甘肃","a":"徽县","z":"742300","lat":33.77519,"lng":106.09442},{"p":"甘肃","a":"两当","z":"742400","lat":33.91512,"lng":106.31142},{"p":"青海","a":"海晏","z":"812200","lat":36.90238,"lng":101.00059},{"p":"青海","a":"西宁","z":"810000","lat":36.62338,"lng":101.78445},{"p":"青海","a":"大通","z":"810100","lat":35.94428,"lng":100.15361},{"p":"青海","a":"乐都","z":"810700","lat":36.48782,"lng":102.40857},{"p":"青海","a":"湟中","z":"811600","lat":36.50663,"lng":101.57862},{"p":"青海","a":"互助","z":"810500","lat":35.94428,"lng":100.15361},{"p":"青海","a":"湟源","z":"812100","lat":36.68859,"lng":101.26245},{"p":"青海","a":"民和","z":"810800","lat":35.94428,"lng":100.15361},{"p":"青海","a":"循化","z":"811100","lat":35.94428,"lng":100.15361},{"p":"青海","a":"化隆","z":"810900","lat":35.94428,"lng":100.15361},{"p":"青海","a":"同仁","z":"811300","lat":35.52187,"lng":102.02544},{"p":"青海","a":"共和","z":"813000","lat":36.2887,"lng":100.62662},{"p":"青海","a":"玛沁","z":"814000","lat":34.48357,"lng":100.24556},{"p":"青海","a":"玉树","z":"815000","lat":32.99956,"lng":97.01538},{"p":"青海","a":"德令哈","z":"817000","lat":37.37535,"lng":97.36747},{"p":"青海","a":"门源","z":"810300","lat":35.94428,"lng":100.15361},{"p":"青海","a":"格尔木","z":"816000","lat":36.41237,"lng":94.93331},{"p":"青海","a":"河南","z":"811500","lat":35.94428,"lng":100.15361},{"p":"青海","a":"尖扎","z":"811200","lat":35.94428,"lng":102.03751},{"p":"青海","a":"泽库","z":"811400","lat":35.04201,"lng":101.47359},{"p":"青海","a":"乌兰","z":"817100","lat":36.93575,"lng":98.48674},{"p":"青海","a":"都兰","z":"816100","lat":36.30761,"lng":98.1027},{"p":"青海","a":"天峻","z":"817200","lat":37.3069,"lng":99.02924},{"p":"青海","a":"治多","z":"815400","lat":33.85795,"lng":95.61979},{"p":"青海","a":"称多","z":"815100","lat":33.37423,"lng":97.115},{"p":"青海","a":"囊谦","z":"815200","lat":32.20919,"lng":96.48692},{"p":"青海","a":"杂多","z":"815300","lat":32.89924,"lng":95.30696},{"p":"青海","a":"曲麻莱","z":"815500","lat":34.1323,"lng":95.80375},{"p":"青海","a":"龙羊峡","z":"811800","lat":35.94428,"lng":100.15361},{"p":"青海","a":"茫崖","z":"817500","lat":38.2619,"lng":90.87952},{"p":"青海","a":"贵德","z":"811700","lat":36.04616,"lng":101.43953},{"p":"青海","a":"贵南","z":"813100","lat":35.59242,"lng":100.75359},{"p":"青海","a":"兴海","z":"813300","lat":35.59463,"lng":99.99438},{"p":"青海","a":"同德","z":"813200","lat":35.25986,"lng":100.58542},{"p":"青海","a":"祁连","z":"810400","lat":38.18292,"lng":100.25962},{"p":"青海","a":"刚察","z":"812300","lat":37.32732,"lng":100.15361},{"p":"青海","a":"大柴旦","z":"817300","lat":35.94428,"lng":100.15361},{"p":"青海","a":"冷湖","z":"817400","lat":35.94428,"lng":100.15361},{"p":"青海","a":"达日","z":"814200","lat":33.75494,"lng":99.65801},{"p":"青海","a":"玛多","z":"813500","lat":34.92075,"lng":98.21588},{"p":"青海","a":"班玛","z":"814300","lat":32.9385,"lng":100.7436},{"p":"青海","a":"甘德","z":"814100","lat":33.975,"lng":99.90751},{"p":"宁夏","a":"银川","z":"750000","lat":38.49246,"lng":106.23849},{"p":"宁夏","a":"贺兰","z":"750200","lat":38.56041,"lng":106.35652},{"p":"宁夏","a":"永宁","z":"750100","lat":38.283,"lng":106.2596},{"p":"宁夏","a":"石嘴山","z":"753000","lat":38.98968,"lng":106.3906},{"p":"宁夏","a":"平罗","z":"753400","lat":38.91961,"lng":106.53652},{"p":"宁夏","a":"惠农","z":"753600","lat":39.24539,"lng":106.78843},{"p":"宁夏","a":"陶乐","z":"753500","lat":37.7893,"lng":106.24858},{"p":"宁夏","a":"吴忠","z":"751100","lat":38.00371,"lng":106.20537},{"p":"宁夏","a":"中宁","z":"751200","lat":37.49742,"lng":105.69154},{"p":"宁夏","a":"中卫","z":"751700","lat":37.5057,"lng":105.20357},{"p":"宁夏","a":"青铜峡","z":"751600","lat":38.02741,"lng":106.08537},{"p":"宁夏","a":"灵武","z":"751400","lat":38.10866,"lng":106.34644},{"p":"宁夏","a":"同心","z":"751300","lat":36.98627,"lng":105.9206},{"p":"宁夏","a":"盐池","z":"751500","lat":37.7893,"lng":107.41338},{"p":"宁夏","a":"固原","z":"756000","lat":36.02162,"lng":106.24858},{"p":"宁夏","a":"海原","z":"756100","lat":36.57078,"lng":105.65056},{"p":"宁夏","a":"西吉","z":"756200","lat":35.97008,"lng":105.73539},{"p":"宁夏","a":"隆德","z":"756300","lat":35.63176,"lng":106.1185},{"p":"宁夏","a":"泾源","z":"756400","lat":35.50436,"lng":106.33739},{"p":"宁夏","a":"彭阳","z":"756500","lat":35.85541,"lng":106.64454},{"p":"新疆","a":"塔城","z":"834700","lat":46.75435,"lng":82.98553},{"p":"新疆","a":"额敏","z":"834600","lat":46.53188,"lng":83.63337},{"p":"新疆","a":"裕民","z":"834800","lat":46.20745,"lng":82.98944},{"p":"新疆","a":"托里","z":"834500","lat":45.94274,"lng":83.61291},{"p":"新疆","a":"哈密","z":"839000","lat":42.82582,"lng":93.52122},{"p":"新疆","a":"马里坤","z":"839200","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"伊吾","z":"839300","lat":43.26068,"lng":94.70383},{"p":"新疆","a":"和田","z":"848000","lat":37.11834,"lng":79.92021},{"p":"新疆","a":"皮山","z":"845100","lat":37.62725,"lng":78.28987},{"p":"新疆","a":"墨玉","z":"848100","lat":37.28299,"lng":79.73548},{"p":"新疆","a":"洛浦","z":"848200","lat":37.07961,"lng":80.19539},{"p":"新疆","a":"策勒","z":"848300","lat":37.00412,"lng":80.8132},{"p":"新疆","a":"于田","z":"848400","lat":36.86295,"lng":81.68378},{"p":"新疆","a":"民丰","z":"848500","lat":37.07026,"lng":82.70271},{"p":"新疆","a":"阿勒泰","z":"836500","lat":47.83275,"lng":88.13923},{"p":"新疆","a":"青河","z":"836200","lat":46.68019,"lng":90.38944},{"p":"新疆","a":"布尔律","z":"836600","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"哈巴河","z":"836700","lat":48.06615,"lng":86.42482},{"p":"新疆","a":"富蕴","z":"836100","lat":46.99995,"lng":89.53195},{"p":"新疆","a":"福海","z":"836400","lat":47.11814,"lng":87.49316},{"p":"新疆","a":"吉木乃","z":"836800","lat":47.44902,"lng":85.88082},{"p":"新疆","a":"阿图什","z":"845300","lat":39.72208,"lng":76.17491},{"p":"新疆","a":"乌恰","z":"845400","lat":39.72512,"lng":75.26533},{"p":"新疆","a":"阿克陶","z":"845500","lat":39.15389,"lng":75.95373},{"p":"新疆","a":"博乐","z":"833400","lat":44.86001,"lng":82.05797},{"p":"新疆","a":"精河","z":"833300","lat":44.60665,"lng":82.90066},{"p":"新疆","a":"温泉","z":"833500","lat":44.97486,"lng":81.03115},{"p":"新疆","a":"克拉玛依","z":"834000","lat":45.59662,"lng":84.86622},{"p":"新疆","a":"乌鲁木齐","z":"830000","lat":43.47709,"lng":87.41603},{"p":"新疆","a":"奎屯","z":"833200","lat":44.43206,"lng":84.90945},{"p":"新疆","a":"乌苏","z":"833000","lat":44.42405,"lng":84.72009},{"p":"新疆","a":"石河子","z":"832000","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"沙湾","z":"832100","lat":44.33195,"lng":85.62614},{"p":"新疆","a":"昌吉","z":"831100","lat":44.02013,"lng":87.27386},{"p":"新疆","a":"奇台","z":"831800","lat":44.0269,"lng":89.60108},{"p":"新疆","a":"米泉","z":"831400","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"呼图壁","z":"831200","lat":44.19765,"lng":86.90514},{"p":"新疆","a":"玛纳斯","z":"832200","lat":44.31006,"lng":86.22064},{"p":"新疆","a":"吉木萨尔","z":"831700","lat":44.00572,"lng":89.18712},{"p":"新疆","a":"阜康","z":"831500","lat":44.16314,"lng":87.99368},{"p":"新疆","a":"木垒","z":"831900","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"吐鲁番","z":"838000","lat":42.95698,"lng":89.1973},{"p":"新疆","a":"鄯善","z":"838200","lat":42.87476,"lng":90.22009},{"p":"新疆","a":"托克逊","z":"838100","lat":42.79855,"lng":88.66016},{"p":"新疆","a":"库尔勒","z":"841000","lat":41.73237,"lng":86.18149},{"p":"新疆","a":"焉耆","z":"841100","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"博湖","z":"841400","lat":41.98643,"lng":86.63847},{"p":"新疆","a":"轮台","z":"841600","lat":41.78381,"lng":84.25821},{"p":"新疆","a":"和静","z":"841300","lat":42.32937,"lng":86.3904},{"p":"新疆","a":"和硕","z":"841200","lat":42.28807,"lng":86.88369},{"p":"新疆","a":"若羌","z":"841800","lat":39.02899,"lng":88.17532},{"p":"新疆","a":"尉犁","z":"841500","lat":41.35012,"lng":86.26604},{"p":"新疆","a":"且末","z":"841900","lat":38.15139,"lng":85.53599},{"p":"新疆","a":"阿克苏","z":"843000","lat":41.17386,"lng":80.26993},{"p":"新疆","a":"库车","z":"842000","lat":41.72345,"lng":82.96846},{"p":"新疆","a":"新和","z":"842100","lat":41.554,"lng":82.61582},{"p":"新疆","a":"沙雅","z":"842200","lat":41.22775,"lng":82.78882},{"p":"新疆","a":"拜城","z":"842300","lat":41.80071,"lng":81.85852},{"p":"新疆","a":"温宿","z":"843100","lat":41.28257,"lng":80.24556},{"p":"新疆","a":"乌什","z":"843400","lat":41.22087,"lng":79.23087},{"p":"新疆","a":"阿拉尔","z":"843300","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"阿瓦提","z":"843200","lat":40.64936,"lng":80.38185},{"p":"新疆","a":"柯坪","z":"843600","lat":40.51406,"lng":79.05321},{"p":"新疆","a":"阿合奇","z":"843500","lat":40.94296,"lng":78.45254},{"p":"新疆","a":"咯什","z":"844000","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"疏附","z":"844100","lat":39.38129,"lng":75.86917},{"p":"新疆","a":"伽师","z":"844300","lat":39.49385,"lng":76.73039},{"p":"新疆","a":"巴楚","z":"843800","lat":39.79079,"lng":78.5557},{"p":"新疆","a":"麦盖提","z":"844600","lat":38.91119,"lng":77.65882},{"p":"新疆","a":"叶城","z":"844900","lat":37.88917,"lng":77.4201},{"p":"新疆","a":"泽普","z":"844800","lat":38.19073,"lng":77.26656},{"p":"新疆","a":"莎车","z":"844700","lat":38.42016,"lng":77.25244},{"p":"新疆","a":"岳普湖","z":"844400","lat":39.23939,"lng":76.78415},{"p":"新疆","a":"英吉沙","z":"844500","lat":38.93567,"lng":76.18208},{"p":"新疆","a":"塔什库尔干","z":"845200","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"疏勒","z":"844200","lat":39.40671,"lng":76.05661},{"p":"新疆","a":"伊宁","z":"835000","lat":43.9153,"lng":81.28424},{"p":"新疆","a":"察布查尔","z":"835300","lat":42.32937,"lng":82.90066},{"p":"新疆","a":"霍城","z":"835200","lat":44.06225,"lng":80.88528},{"p":"新疆","a":"新源","z":"835800","lat":43.43593,"lng":83.26702},{"p":"新疆","a":"巩留","z":"835400","lat":43.48849,"lng":82.23823},{"p":"新疆","a":"尼勒克","z":"835700","lat":43.80459,"lng":82.51801},{"p":"新疆","a":"特克斯","z":"835500","lat":43.22425,"lng":81.84259},{"p":"新疆","a":"昭苏","z":"835600","lat":43.1635,"lng":81.13738},{"p":"北京","a":"东城区","z":"100010","lat":39.93483,"lng":116.4224},{"p":"北京","a":"西城区","z":"100032","lat":39.91812,"lng":116.37251},{"p":"北京","a":"朝阳区","z":"100020","lat":39.92637,"lng":116.44956},{"p":"北京","a":"海淀区","z":"100080","lat":39.96549,"lng":116.30543},{"p":"北京","a":"丰台区","z":"100071","lat":39.86494,"lng":116.2924},{"p":"北京","a":"石景山区","z":"100043","lat":39.91135,"lng":116.22961},{"p":"北京","a":"通州区","z":"101100","lat":39.91602,"lng":116.66342},{"p":"北京","a":"顺义区","z":"101300","lat":40.13635,"lng":116.66142},{"p":"北京","a":"昌平区","z":"102200","lat":40.22641,"lng":116.23762},{"p":"北京","a":"大兴区","z":"102600","lat":39.73256,"lng":116.34863},{"p":"北京","a":"房山区","z":"102400","lat":39.75433,"lng":116.14944},{"p":"北京","a":"门头沟区","z":"102300","lat":39.94615,"lng":116.1076},{"p":"北京","a":"怀柔区","z":"101400","lat":40.32262,"lng":116.63839},{"p":"北京","a":"密云区","z":"101500","lat":40.52329,"lng":116.92043},{"p":"北京","a":"延庆区","z":"102100","lat":40.43867,"lng":115.99133},{"p":"北京","a":"平谷区","z":"101200","lat":40.14695,"lng":117.12738},{"p":"上海","a":"黄浦区","z":"200001","lat":31.23725,"lng":121.49159},{"p":"上海","a":"徐汇区","z":"200030","lat":31.19456,"lng":121.4434},{"p":"上海","a":"长宁区","z":"200050","lat":31.22685,"lng":121.43045},{"p":"上海","a":"静安区","z":"200040","lat":31.23384,"lng":121.45343},{"p":"上海","a":"普陀区","z":"200062","lat":31.25497,"lng":121.40357},{"p":"上海","a":"虹口区","z":"200080","lat":31.26975,"lng":121.51159},{"p":"上海","a":"杨浦区","z":"200090","lat":31.26552,"lng":121.53252},{"p":"上海","a":"闵行区","z":"201100","lat":31.11884,"lng":121.38861},{"p":"上海","a":"宝山区","z":"201900","lat":31.41028,"lng":121.49656},{"p":"上海","a":"嘉定区","z":"201800","lat":31.38016,"lng":121.2726},{"p":"上海","a":"浦东新区","z":"200120","lat":31.22735,"lng":121.55045},{"p":"上海","a":"金山区","z":"201500","lat":30.74785,"lng":121.34848},{"p":"上海","a":"松江区","z":"201600","lat":31.03714,"lng":121.23448},{"p":"上海","a":"青浦区","z":"201700","lat":31.15545,"lng":121.13055},{"p":"上海","a":"奉贤区","z":"201400","lat":30.92372,"lng":121.4805},{"p":"上海","a":"崇明区","z":"202150","lat":31.33625,"lng":121.40951},{"p":"天津","a":"和平区","z":"300041","lat":39.12339,"lng":117.22147},{"p":"天津","a":"河东区","z":"300171","lat":39.13449,"lng":117.25841},{"p":"天津","a":"河西区","z":"300202","lat":39.11572,"lng":117.22942},{"p":"天津","a":"南开区","z":"300100","lat":39.14411,"lng":117.15652},{"p":"天津","a":"河北区","z":"300143","lat":39.15349,"lng":117.20359},{"p":"天津","a":"红桥区","z":"300131","lat":39.17329,"lng":117.15752},{"p":"天津","a":"东丽区","z":"300300","lat":39.09233,"lng":117.32057},{"p":"天津","a":"西青区","z":"300380","lat":39.14873,"lng":117.01441},{"p":"天津","a":"津南区","z":"300350","lat":38.94415,"lng":117.36339},{"p":"天津","a":"北辰区","z":"300400","lat":39.23034,"lng":117.1414},{"p":"天津","a":"滨海新区","z":"300450","lat":39.00942,"lng":117.7174},{"p":"湖北","a":"武汉市","z":"430000","lat":30.59847,"lng":114.31158},{"p":"湖北","a":"黄石市","z":"435000","lat":30.20521,"lng":115.04553},{"p":"湖北","a":"十堰市","z":"442000","lat":32.63506,"lng":110.80453},{"p":"湖北","a":"宜昌市","z":"443000","lat":30.69745,"lng":111.29255},{"p":"湖北","a":"襄阳市","z":"441000","lat":32.0148,"lng":112.12854},{"p":"湖北","a":"鄂州市","z":"436000","lat":30.39657,"lng":114.90161},{"p":"湖北","a":"荆门市","z":"448000","lat":31.04173,"lng":112.20639},{"p":"湖北","a":"孝感市","z":"432000","lat":30.93069,"lng":113.92251},{"p":"湖北","a":"荆州市","z":"434000","lat":30.35899,"lng":112.19641},{"p":"湖北","a":"黄冈市","z":"438000","lat":30.45936,"lng":114.87849},{"p":"湖北","a":"咸宁市","z":"437000","lat":29.84706,"lng":114.32852},{"p":"湖北","a":"随州市","z":"441300","lat":31.69652,"lng":113.38945},{"p":"湖北","a":"恩施土家族苗族自治州","z":"445000","lat":30.27794,"lng":109.49459},{"p":"湖北","a":"仙桃市","z":"433000","lat":30.5516,"lng":114.34844},{"p":"湖北","a":"潜江市","z":"433100","lat":30.5516,"lng":114.34844},{"p":"湖北","a":"天门市","z":"431700","lat":30.5516,"lng":114.34844},{"p":"山西","a":"太原市","z":"030000","lat":37.87699,"lng":112.55639},{"p":"山西","a":"大同市","z":"037000","lat":40.08247,"lng":113.30644},{"p":"山西","a":"阳泉市","z":"045000","lat":37.86236,"lng":113.58762},{"p":"山西","a":"长治市","z":"046000","lat":36.20127,"lng":113.12256},{"p":"山西","a":"晋城市","z":"048000","lat":35.49628,"lng":112.85858},{"p":"山西","a":"朔州市","z":"036000","lat":39.33711,"lng":112.43937},{"p":"山西","a":"晋中市","z":"038300","lat":37.69284,"lng":112.75959},{"p":"山西","a":"运城市","z":"044000","lat":35.03271,"lng":111.01339},{"p":"山西","a":"忻州市","z":"034000","lat":38.42238,"lng":112.74062},{"p":"山西","a":"临汾市","z":"041000","lat":36.09374,"lng":111.52553},{"p":"山西","a":"吕梁市","z":"033000","lat":37.5245,"lng":111.15045},{"p":"香港特别行政区","a":"香港","z":"999077","lat":22.32,"lng":114.17},{"p":"澳门特别行政区","a":"澳门","z":"999078","lat":22.2,"lng":113.55}],"examples":[{"n":"丹灶镇","z":"528216","d":"佛山市南海区丹灶镇","lat":23.051141,"lng":112.919231},{"n":"广州市","z":"510000","d":"广东省广州市","lat":23.13534,"lng":113.27143},{"n":"深圳市","z":"518000","d":"广东省深圳市","lat":22.54846,"lng":114.06455},{"n":"中山市","z":"528400","d":"广东省中山市","lat":22.52231,"lng":113.39942},{"n":"北京市","z":"100000","d":"北京市","lat":39.93483,"lng":116.4224},{"n":"上海市","z":"200000","d":"上海市","lat":31.23725,"lng":121.49159},{"n":"天津市","z":"300000","d":"天津市","lat":39.09367,"lng":117.20952},{"n":"重庆市","z":"400000","d":"重庆市","lat":29.569,"lng":106.55843},{"n":"石家庄市","z":"050000","d":"河北省石家庄市","lat":38.0521,"lng":114.46902},{"n":"太原市","z":"030000","d":"山西省太原市","lat":37.87699,"lng":112.55639},{"n":"呼和浩特市","z":"010000","d":"内蒙古呼和浩特市","lat":40.84842,"lng":111.75551},{"n":"沈阳市","z":"110000","d":"辽宁省沈阳市","lat":41.68383,"lng":123.4711},{"n":"大连市","z":"116000","d":"辽宁省大连市","lat":38.91895,"lng":121.62163},{"n":"长春市","z":"130000","d":"吉林省长春市","lat":43.82195,"lng":125.3306},{"n":"哈尔滨市","z":"150000","d":"黑龙江省哈尔滨市","lat":45.80883,"lng":126.54162},{"n":"南京市","z":"210000","d":"江苏省南京市","lat":32.06465,"lng":118.80242},{"n":"苏州市","z":"215000","d":"江苏省苏州市","lat":31.30356,"lng":120.59241},{"n":"昆山市","z":"215300","d":"江苏省昆山市","lat":31.39086,"lng":120.98745},{"n":"杭州市","z":"310000","d":"浙江省杭州市","lat":30.25308,"lng":120.21551},{"n":"义乌市","z":"322000","d":"浙江省义乌市","lat":29.31115,"lng":120.08158},{"n":"合肥市","z":"230000","d":"安徽省合肥市","lat":31.82658,"lng":117.23344},{"n":"福州市","z":"350000","d":"福建省福州市","lat":26.08043,"lng":119.30347},{"n":"厦门市","z":"361000","d":"福建省厦门市","lat":24.48541,"lng":118.09644},{"n":"晋江市","z":"362200","d":"福建省晋江市","lat":24.78782,"lng":118.55843},{"n":"南昌市","z":"330000","d":"江西省南昌市","lat":28.5516,"lng":115.95046},{"n":"婺源县","z":"333200","d":"江西省婺源县","lat":29.68195,"lng":115.68743},{"n":"济南市","z":"250000","d":"山东省济南市","lat":36.65655,"lng":117.1264},{"n":"寿光市","z":"262700","d":"山东省寿光市","lat":36.86192,"lng":118.79742},{"n":"郑州市","z":"450000","d":"河南省郑州市","lat":34.75344,"lng":113.63142},{"n":"武汉市","z":"430000","d":"湖北省武汉市","lat":30.59847,"lng":114.31158},{"n":"长沙市","z":"410000","d":"湖南省长沙市","lat":28.25182,"lng":113.08756},{"n":"浏阳市","z":"410300","d":"湖南省浏阳市","lat":28.16983,"lng":113.6494},{"n":"南宁市","z":"530000","d":"广西南宁市","lat":22.82261,"lng":108.37345},{"n":"阳朔县","z":"541900","d":"广西阳朔县","lat":24.78452,"lng":110.50348},{"n":"海口市","z":"570000","d":"海南省海口市","lat":20.04405,"lng":110.32553},{"n":"三亚市","z":"572000","d":"海南省三亚市","lat":18.25874,"lng":109.51856},{"n":"成都市","z":"610000","d":"四川省成都市","lat":30.65582,"lng":104.08153},{"n":"绵阳市","z":"621000","d":"四川省绵阳市","lat":31.47366,"lng":104.68556},{"n":"贵阳市","z":"550000","d":"贵州省贵阳市","lat":26.65332,"lng":106.63658},{"n":"昆明市","z":"650000","d":"云南省昆明市","lat":24.874,"lng":102.85245},{"n":"大理市","z":"671000","d":"云南省大理市","lat":25.5976,"lng":100.23652},{"n":"拉萨市","z":"850000","d":"西藏拉萨市","lat":29.65004,"lng":91.12082},{"n":"西安市","z":"710000","d":"陕西省西安市","lat":34.34727,"lng":108.94647},{"n":"兰州市","z":"730000","d":"甘肃省兰州市","lat":36.66577,"lng":103.65887},{"n":"敦煌市","z":"736200","d":"甘肃省敦煌市","lat":40.14787,"lng":94.66853},{"n":"西宁市","z":"810000","d":"青海省西宁市","lat":36.62338,"lng":101.78445},{"n":"银川市","z":"750000","d":"宁夏银川市","lat":38.49246,"lng":106.23849},{"n":"乌鲁木齐市","z":"830000","d":"新疆乌鲁木齐市","lat":43.47709,"lng":87.41603},{"n":"喀什市","z":"844000","d":"新疆喀什市","lat":42.32937,"lng":82.90066},{"n":"东莞市","z":"523000","d":"广东省东莞市","lat":23.0207,"lng":113.7518},{"n":"香港","z":"999077","d":"香港特别行政区（邮政总局）","lat":22.280818,"lng":114.164511},{"n":"澳门","z":"999078","d":"澳门特别行政区（邮政总局）","lat":22.190323,"lng":113.545206}]};
+</script>
+<script>
+(function(){
+'use strict';
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+/* WGS-84 → GCJ-02（高德瓦片坐标） */
+function wgsToGcj(lng, lat){
+  var a = 6378245.0, ee = 0.00669342162296594323;
+  function outOfChina(x, y){ return x<72.004||x>137.8347||y<0.8293||y>55.8271; }
+  function tLat(x, y){
+    var ret = -100.0 + 2.0*x + 3.0*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+    ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI)) * 2.0/3.0;
+    ret += (20.0*Math.sin(y*Math.PI) + 40.0*Math.sin(y/3.0*Math.PI)) * 2.0/3.0;
+    ret += (160.0*Math.sin(y/12.0*Math.PI) + 320*Math.sin(y*Math.PI/30.0)) * 2.0/3.0;
+    return ret;
+  }
+  function tLng(x, y){
+    var ret = 300.0 + x + 2.0*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+    ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI)) * 2.0/3.0;
+    ret += (20.0*Math.sin(x*Math.PI) + 40.0*Math.sin(x/3.0*Math.PI)) * 2.0/3.0;
+    ret += (150.0*Math.sin(x/12.0*Math.PI) + 300.0*Math.sin(x/30.0*Math.PI)) * 2.0/3.0;
+    return ret;
+  }
+  if(outOfChina(lng, lat)) return [lng, lat];
+  var dLat = tLat(lng-105.0, lat-35.0);
+  var dLng = tLng(lng-105.0, lat-35.0);
+  var radLat = lat/180.0*Math.PI;
+  var magic = Math.sin(radLat);
+  magic = 1 - ee*magic*magic;
+  var sq = Math.sqrt(magic);
+  dLat = (dLat*180.0)/((a*(1-ee))/(magic*sq)*Math.PI);
+  dLng = (dLng*180.0)/(a/sq*Math.cos(radLat)*Math.PI);
+  return [lng+dLng, lat+dLat];
+}
+function gcjBounds(wgsBounds){
+  var sw = wgsToGcj(wgsBounds[0][1], wgsBounds[0][0]);
+  var ne = wgsToGcj(wgsBounds[1][1], wgsBounds[1][0]);
+  return [[sw[1], sw[0]], [ne[1], ne[0]]];
+}
+
+/* ===== 数据解析 ===== */
+var DATA = window.__POSTAL_DATA__;
+var PROVINCES = DATA.provinces;
+var AREAS = DATA.areas;
+var EXAMPLES = DATA.examples;
+var P2MAP = {};   // 前2位 → [省名]
+var Z4MAP = {};   // 前4位 → 区县条目
+var EXMAP = {};   // 完整邮编 → 示例条目
+PROVINCES.forEach(function(p){
+  p.p2.forEach(function(k){
+    (P2MAP[k] = P2MAP[k] || []).push(p);
+  });
+});
+AREAS.forEach(function(o){
+  var z4 = o.z.substring(0,4);
+  if(!Z4MAP[z4]){ Z4MAP[z4] = o; }
+});
+EXAMPLES.forEach(function(e){
+  EXMAP[e.z] = e;
+});
+function pickProv(z2){
+  var arr = P2MAP[z2];
+  if(!arr) return null;
+  if(arr.length === 1) return arr[0];
+  /* 多个候选（如 99 港澳）：用前4位匹配决定 */
+  var z4 = (arguments[1] || '') + '';
+  var area = Z4MAP[z4];
+  if(area){
+    for(var i=0;i<arr.length;i++){
+      if(arr[i].name === area.p){ return arr[i]; }
+    }
+  }
+  return arr[0];
+}
+
+/* ===== DOM ===== */
+var digitsEl = document.getElementById('digits');
+var segList = document.getElementById('segList');
+var statusText = document.getElementById('statusText');
+var statusBar = document.getElementById('statusBar');
+var mapFail = document.getElementById('mapFail');
+var btnGo = document.getElementById('btnGo');
+var btnReplay = document.getElementById('btnReplay');
+var btnShuffle = document.getElementById('btnShuffle');
+var prefixRow = document.getElementById('prefixRow');
+var chipsEl = document.getElementById('chips');
+var digitInputs = [];
+var segEls = [];
+var map = null;
+var playToken = 0;
+var lastPlay = { level:0, digits:'' };
+var lastParse = null;
+
+/* ===== 渲染邮编输入格 ===== */
+for(var i=0;i<6;i++){
+  (function(idx){
+    var inp = document.createElement('input');
+    inp.className = 'digit-box';
+    inp.type = 'text';
+    inp.inputMode = 'numeric';
+    inp.maxLength = 1;
+    inp.setAttribute('aria-label', '邮政编码第' + (idx+1) + '位');
+    inp.addEventListener('input', function(){
+      inp.value = inp.value.replace(/\D/g,'').slice(0,1);
+      if(inp.value){ moveTo(idx+1); }
+      updateControls();
+    });
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Backspace' && inp.value === ''){ e.preventDefault(); moveTo(idx-1); }
+      if(e.key === 'Enter' && !btnGo.disabled){ btnGo.click(); }
+    });
+    digitsEl.appendChild(inp);
+    digitInputs.push(inp);
+  })(i);
+}
+function moveTo(idx){ if(idx>=0 && idx<6){ digitInputs[idx].focus(); digitInputs[idx].select(); } }
+function getDigits(){ return digitInputs.map(function(inp){ return inp.value || ''; }).join(''); }
+function setDigits(str){
+  for(var i=0;i<6;i++){
+    digitInputs[i].value = str[i] || '';
+    digitInputs[i].classList.remove('lit','stamp');
+  }
+  updateControls();
+}
+
+/* ===== 解析邮编 ===== */
+function parseZip(z){
+  if(!/^\d{6}$/.test(z)) return null;
+  var z2 = z.substring(0,2);
+  var z4 = z.substring(0,4);
+  var prov = pickProv(z2, z4);
+  if(!prov) return null;
+  var area = Z4MAP[z4] || null;
+  var ex = EXMAP[z] || null;
+  return { z:z, z2:z2, z4:z4, prov:prov, area:area, ex:ex };
+}
+
+/* ===== 渲染分段卡片 ===== */
+function renderSegs(){
+  segList.innerHTML = '';
+  segEls = [];
+  var L = lastParse;
+  var parts = [
+    L ? L.z2 : '··',
+    L && L.len >= 3 ? L.z[2] : '·',
+    L && L.len >= 4 ? L.z[3] : '·',
+    L && L.len === 6 ? L.z.substring(4) : '··'
+  ];
+  var defs = [
+    { label:'第1～2位', role:'省（自治区、直辖市）' },
+    { label:'第3位', role:'邮区（市）' },
+    { label:'第4位', role:'县（市）邮局' },
+    { label:'第5～6位', role:'投递局' }
+  ];
+  defs.forEach(function(d, idx){
+    var el = document.createElement('div');
+    el.className = 'seg';
+    el.setAttribute('data-level', idx+1);
+    el.innerHTML =
+      '<div class="num">' + parts[idx] + '</div>' +
+      '<div class="info"><div class="t">' + d.role + '</div><div class="d">' + d.label + '：等待解码</div></div>' +
+      '<div class="step">第' + (idx+1) + '步</div>';
+    segList.appendChild(el);
+    segEls.push(el);
+  });
+}
+
+/* ===== 示例邮编 chips ===== */
+function shuffleChips(){
+  var pool = EXAMPLES.slice();
+  /* 打乱，取前 5 个 */
+  for(var i=pool.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  var picked = pool.slice(0, 5);
+  chipsEl.innerHTML = '';
+  picked.forEach(function(e){
+    var c = document.createElement('button');
+    c.className = 'chip';
+    c.innerHTML = '<b>' + e.z + '</b><span class="where">' + e.n + '</span>';
+    c.addEventListener('click', function(){
+      setDigits(e.z);
+      playTo(4, e.z);
+    });
+    chipsEl.appendChild(c);
+  });
+}
+
+/* ===== 快捷前缀按钮（对比用） ===== */
+var lastFullZip = '';
+function renderPrefix(){
+  prefixRow.innerHTML = '';
+  var z = lastFullZip;
+  if(!/^\d{6}$/.test(z)) return;
+  var btns = [
+    { label:'只写前2位 ' + z.substring(0,2), level:1, val:z.substring(0,2) },
+    { label:'只写前4位 ' + z.substring(0,4), level:3, val:z.substring(0,4) },
+    { label:'写完整 ' + z, level:4, val:z }
+  ];
+  btns.forEach(function(b){
+    var el = document.createElement('button');
+    el.className = 'btn small hint';
+    el.textContent = b.label;
+    el.addEventListener('click', function(){
+      setDigits(b.val);
+      playTo(b.level, b.val);
+    });
+    prefixRow.appendChild(el);
+  });
+}
+
+/* ===== 状态条 ===== */
+function setStatus(text, done){
+  statusText.textContent = text;
+  statusBar.classList.toggle('done', !!done);
+}
+
+/* ===== 地图初始化 ===== */
+var LEVEL_LAYERS = {};
+function initMap(){
+  map = L.map('map', { zoomControl:true, attributionControl:true }).setView([35.0, 105.0], 4);
+  L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+    subdomains: ['1','2','3','4'],
+    maxZoom: 18,
+    attribution: '© 高德地图'
+  }).addTo(map);
+  map.attributionControl.setPrefix('');
+  var failCount = 0;
+  map.on('tileerror', function(){ failCount++; if(failCount > 6){ mapFail.classList.add('show'); } });
+
+  /* 预建图层：省矩形（动态创建，按需） */
+  LEVEL_LAYERS = { rects:[], marker:null, circle:null };
+  window.__MAP__ = map; /* 调试/验证钩子 */
+}
+
+function clearLevelLayers(){
+  if(!map) return;
+  if(LEVEL_LAYERS.rects){
+    LEVEL_LAYERS.rects.forEach(function(r){ if(map.hasLayer(r)) map.removeLayer(r); });
+    LEVEL_LAYERS.rects = [];
+  }
+  if(LEVEL_LAYERS.marker && map.hasLayer(LEVEL_LAYERS.marker)){ map.removeLayer(LEVEL_LAYERS.marker); LEVEL_LAYERS.marker = null; }
+  if(LEVEL_LAYERS.circle && map.hasLayer(LEVEL_LAYERS.circle)){ map.removeLayer(LEVEL_LAYERS.circle); LEVEL_LAYERS.circle = null; }
+}
+
+function resetUI(){
+  segEls.forEach(function(el){ el.classList.remove('on','stamp-on'); });
+  digitInputs.forEach(function(inp){ inp.classList.remove('lit','stamp'); });
+  statusBar.classList.remove('done');
+  document.querySelectorAll('.cmp').forEach(function(c){ c.classList.remove('hot'); });
+}
+
+function pinIcon(label, color){
+  return L.divIcon({
+    className: 'dz-marker',
+    html:
+      '<div class="pin-wrap"><svg viewBox="0 0 42 50" fill="none">' +
+      '<path d="M21 2 C10.4 2 3 9.8 3 20.2 C3 32.6 21 48 21 48 C21 48 39 32.6 39 20.2 C39 9.8 31.6 2 21 2 Z" fill="' + color + '" stroke="#F7F2E7" stroke-width="2"/>' +
+      '<circle cx="21" cy="20" r="7.5" fill="#F7F2E7"/>' +
+      '<circle cx="21" cy="20" r="4.2" fill="' + color + '"/>' +
+      '</svg><span class="pin-label">' + label + '</span></div>',
+    iconSize: [42, 50],
+    iconAnchor: [21, 48]
+  });
+}
+
+/* ===== 播放 ===== */
+function flyBounds(wgsRect, padding){
+  var b = gcjBounds(wgsRect);
+  if(reduceMotion){ map.fitBounds(b, { padding:padding||[20,20] }); }
+  else { map.flyToBounds(b, { padding:padding||[20,20], duration:1.8 }); }
+}
+function flyTo(lat, lng, zoom){
+  if(reduceMotion){ map.setView([lat, lng], zoom); }
+  else { map.flyTo([lat, lng], zoom, { duration:1.9 }); }
+}
+
+function gotoLevel(lv, parse){
+  var z = parse.z;
+  clearLevelLayers();
+  document.querySelectorAll('.cmp').forEach(function(c){ c.classList.remove('hot'); });
+
+  if(lv === 1){
+    flyBounds(parse.prov.rect, [14,14]);
+    var rect = L.rectangle(gcjBounds(parse.prov.rect), {
+      color:'#1F4E8C', weight:3, opacity:.9, fillColor:'#1F4E8C', fillOpacity:.08, dashArray:'6 6'
+    }).addTo(map);
+    LEVEL_LAYERS.rects.push(rect);
+    rect.bindTooltip(parse.prov.name, { permanent:true, direction:'center', className:'rect-tip' }).openTooltip();
+    var lvlName = parse.prov.name;
+    setStatus('第1～2位「' + parse.z2 + '」→ ' + lvlName + '！先找到省', false);
+    document.getElementById('cmp2').classList.add('hot');
+    /* 点亮 */
+    segEls[0].classList.add('on');
+    digitInputs[0].classList.add('lit'); digitInputs[1].classList.add('lit');
+  }
+  else if(lv === 2){
+    var pt = parse.area ? [parse.area.lat, parse.area.lng] : [parse.prov.cx, parse.prov.cy];
+    flyTo(pt[0], pt[1], 9);
+    var circle = L.circle(pt, { radius: 26000, color:'#2F7D5B', weight:3, fillColor:'#2F7D5B', fillOpacity:.10, dashArray:'6 6' }).addTo(map);
+    LEVEL_LAYERS.circle = circle;
+    circle.bindTooltip(parse.area ? '邮区（市）' : parse.prov.name, { permanent:true, direction:'center', className:'rect-tip' }).openTooltip();
+    setStatus('第3位「' + z[2] + '」→ 邮区（市），范围缩小一点', false);
+    segEls[1].classList.add('on');
+    digitInputs[2].classList.add('lit');
+  }
+  else if(lv === 3){
+    var pt3 = parse.area ? [parse.area.lat, parse.area.lng] : [parse.prov.cx, parse.prov.cy];
+    flyTo(pt3[0], pt3[1], 12);
+    var marker3 = L.marker(pt3, { icon: pinIcon(parse.area ? parse.area.a : parse.prov.name, '#E8833A') }).addTo(map);
+    LEVEL_LAYERS.marker = marker3;
+    marker3.bindPopup('<div class="dz-pop">第4位「' + z[3] + '」→ <b>' + (parse.area ? parse.area.p + ' ' + parse.area.a : parse.prov.name) + '</b><br>县（市）邮局</div>');
+    setStatus('第4位「' + z[3] + '」→ ' + (parse.area ? parse.area.a : parse.prov.name) + '县（市）邮局', false);
+    document.getElementById('cmp4').classList.add('hot');
+    segEls[2].classList.add('on');
+    digitInputs[3].classList.add('lit');
+  }
+  else if(lv === 4){
+    var info = dzInfo(parse);
+    var pt4 = info.pt;
+    /* 投递局范围圈：教学示意第5-6位细分到投递局 */
+    var dzC = L.circle(pt4, { radius: 1600, color:'#B33A2C', weight:2, opacity:.75, fillColor:'#B33A2C', fillOpacity:.10 }).addTo(map);
+    LEVEL_LAYERS.circle = dzC;
+    flyTo(pt4[0], pt4[1], 15);
+    var marker = L.marker(pt4, { icon: pinIcon(info.label, '#B33A2C') }).addTo(map);
+    LEVEL_LAYERS.marker = marker;
+    var tail = info.tail;
+    var popHtml;
+    if(info.isReal){
+      popHtml = '<div class="dz-pop">邮编 <b>' + parse.z + '</b><br>' + info.fullName + ' → <b>' + info.placeName + '投递局</b><br>第5～6位「' + tail + '」锁定它！</div>';
+      setStatus('第5～6位「' + tail + '」→ ' + info.placeName + '投递局！就是这里', true);
+    } else if(tail === '00'){
+      popHtml = '<div class="dz-pop">邮编 <b>' + parse.z + '</b><br>' + info.fullName + '<br>第5～6位「00」→ 区县中心邮局</div>';
+      setStatus('第5～6位「00」→ ' + info.fullName + ' 中心邮局', true);
+    } else {
+      popHtml = '<div class="dz-pop">邮编 <b>' + parse.z + '</b><br>' + info.fullName + '<br>第5～6位「' + tail + '」→ 投递局细分码<br>全国 30 多万个投递局，每个都有唯一编号</div>';
+      setStatus('第5～6位「' + tail + '」→ ' + info.fullName + ' 内的投递局', true);
+    }
+    marker.bindPopup(popHtml).openPopup();
+    document.getElementById('cmp6').classList.add('hot');
+    segEls[3].classList.add('on','stamp-on');
+    digitInputs[4].classList.add('lit','stamp');
+    digitInputs[5].classList.add('lit','stamp');
+  }
+}
+
+/* 投递局层信息：区分真实投递局 / 区县中心邮局(00) / 投递局细分码 */
+function dzInfo(parse){
+  var tail = parse.z.substring(4);
+  var placeName = parse.ex ? parse.ex.n : (parse.area ? parse.area.a : parse.prov.name);
+  var fullName = parse.ex ? parse.ex.d : (parse.area ? parse.area.p + ' ' + parse.area.a : parse.prov.name);
+  var pt = parse.ex ? [parse.ex.lat, parse.ex.lng] : (parse.area ? [parse.area.lat, parse.area.lng] : [parse.prov.cx, parse.prov.cy]);
+  var isReal = !!parse.ex && tail !== '00';
+  var label = isReal ? placeName : placeName;
+  return { tail:tail, isReal:isReal, placeName:placeName, fullName:fullName, pt:pt, label:label };
+}
+
+function doneStatus(level, parse){
+  var z = parse.z;
+  var shown = z.substring(0, parse.len || 6);
+  var msg;
+  if(level === 1){ msg = shown + ' → 只找到省（自治区、直辖市）：' + parse.prov.name + '，范围好大！'; }
+  else if(level === 2){ msg = shown + ' → ' + parse.prov.name + ' 邮区（市）'; }
+  else if(level === 3){ msg = shown + ' → ' + (parse.area ? parse.area.p + ' ' + parse.area.a : parse.prov.name) + ' 县（市）邮局'; }
+  else {
+    var info = dzInfo(parse);
+    if(info.isReal){ msg = shown + ' → ' + info.fullName + '，投递局就是这里！'; }
+    else if(info.tail === '00'){ msg = shown + ' → ' + info.fullName + ' 中心邮局（第5～6位 00）'; }
+    else { msg = shown + ' → ' + info.fullName + ' 内的投递局（第5～6位细分码）'; }
+  }
+  setStatus(msg, level >= 3);
+}
+
+function setBusy(busy){
+  btnGo.disabled = busy || getDigits().length < 2;
+  btnReplay.disabled = busy || lastPlay.level === 0;
+  btnShuffle.disabled = busy;
+  var els = prefixRow.querySelectorAll('button');
+  for(var i=0;i<els.length;i++){ els[i].disabled = busy; }
+  var chips = chipsEl.querySelectorAll('.chip');
+  for(var j=0;j<chips.length;j++){ chips[j].disabled = busy; }
+}
+
+function playTo(level, digits){
+  if(!map){ mapFail.classList.add('show'); return; }
+  var raw = String(digits || '');
+  var len = raw.length;
+  if(len < 2 || len > 6 || !/^\d+$/.test(raw)) return;
+  var z6 = (raw + '000000').substring(0, 6);
+  var parse = parseZip(z6);
+  if(!parse){ setStatus('这个邮编没法解码，试试示例邮编吧', true); return; }
+  parse.len = len;
+  lastParse = parse;
+  renderSegs();
+  var my = ++playToken;
+  lastPlay = { level:level, digits:raw };
+  setBusy(true);
+  resetUI();
+  setStatus('出发！先看全国地图……', false);
+
+  (function step(lv){
+    if(my !== playToken) return;
+    if(lv > level){
+      doneStatus(level, parse);
+      setBusy(false);
+      return;
+    }
+    gotoLevel(lv, parse);
+    setTimeout(function(){ step(lv + 1); }, reduceMotion ? 500 : 2200);
+  })(1);
+}
+
+/* ===== 事件 ===== */
+btnGo.addEventListener('click', function(){
+  var z = getDigits();
+  var n = z.replace(/^0+/, '').length;
+  if(n < 2) return;
+  var level = 4;
+  if(n <= 2){ level = 1; }
+  else if(n <= 4){ level = n === 3 ? 2 : 3; }
+  playTo(level, z);
+});
+
+btnReplay.addEventListener('click', function(){
+  if(lastPlay.level){ playTo(lastPlay.level, lastPlay.digits); }
+});
+btnShuffle.addEventListener('click', function(){ shuffleChips(); });
+
+function updateControls(){
+  var z = getDigits();
+  btnGo.disabled = z.length < 2;
+  if(/^\d{6}$/.test(z)){ lastFullZip = z; }
+  renderPrefix();
+}
+
+/* ===== 启动 ===== */
+function waitForLeaflet(attempts, cb){
+  if(typeof L !== 'undefined'){ cb(true); return; }
+  if(attempts <= 0){ cb(false); return; }
+  setTimeout(function(){ waitForLeaflet(attempts - 1, cb); }, 200);
+}
+window.addEventListener('load', function(){
+  renderSegs();
+  shuffleChips();
+  waitForLeaflet(40, function(ok){
+    if(!ok){ mapFail.classList.add('show'); return; }
+    initMap();
+    window.addEventListener('resize', function(){ if(map){ map.invalidateSize(); } });
+    setTimeout(function(){ if(map){ map.invalidateSize(); } }, 250);
+  });
+});
+
+})();
+</script>
+</body>
+</html>
